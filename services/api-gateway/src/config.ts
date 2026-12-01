@@ -1,3 +1,5 @@
+import { normalizeServiceUrl } from '@college-library/common-utils';
+
 export const config = {
   port: Number(process.env.PORT || 4000),
   corsOrigin: process.env.CORS_ORIGIN || process.env.FRONTEND_URL || 'http://localhost:3000',
@@ -6,10 +8,10 @@ export const config = {
   rateLimitWindowMs: Number(process.env.RATE_LIMIT_WINDOW_MS || 60000),
   rateLimitMaxRequests: Number(process.env.RATE_LIMIT_MAX_REQUESTS || 120),
   services: {
-    user: process.env.USER_SERVICE_URL || 'http://localhost:4001',
-    book: process.env.BOOK_SERVICE_URL || 'http://localhost:4002',
-    borrowing: process.env.BORROWING_SERVICE_URL || 'http://localhost:4003',
-    reservation: process.env.RESERVATION_SERVICE_URL || 'http://localhost:4004',
-    fine: process.env.FINE_SERVICE_URL || 'http://localhost:4005',
+    user: normalizeServiceUrl(process.env.USER_SERVICE_URL || 'http://localhost:4001'),
+    book: normalizeServiceUrl(process.env.BOOK_SERVICE_URL || 'http://localhost:4002'),
+    borrowing: normalizeServiceUrl(process.env.BORROWING_SERVICE_URL || 'http://localhost:4003'),
+    reservation: normalizeServiceUrl(process.env.RESERVATION_SERVICE_URL || 'http://localhost:4004'),
+    fine: normalizeServiceUrl(process.env.FINE_SERVICE_URL || 'http://localhost:4005'),
   },
 };

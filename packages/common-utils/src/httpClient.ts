@@ -1,6 +1,14 @@
 import { StructuredLogger } from '@college-library/logger';
 import { AppError, ServiceUnavailableError } from './errors';
 
+export function normalizeServiceUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim().replace(/\/+$/, '');
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  return `https://${trimmed}`;
+}
+
 export interface HttpClientOptions {
   baseUrl: string;
   serviceName: string;
@@ -21,7 +29,7 @@ export class ServiceHttpClient {
   private readonly resetTimeoutMs = 15000;
 
   constructor(options: HttpClientOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, '');
+    this.baseUrl = normalizeServiceUrl(options.baseUrl);
     this.serviceName = options.serviceName;
     this.timeoutMs = options.timeoutMs ?? 5000;
     this.logger = options.logger;

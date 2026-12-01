@@ -51,27 +51,27 @@ services:
         fromService:
           type: web
           name: user-service
-          property: url
+          property: host
       - key: BOOK_SERVICE_URL
         fromService:
           type: web
           name: book-service
-          property: url
+          property: host
       - key: BORROWING_SERVICE_URL
         fromService:
           type: web
           name: borrowing-service
-          property: url
+          property: host
       - key: RESERVATION_SERVICE_URL
         fromService:
           type: web
           name: reservation-service
-          property: url
+          property: host
       - key: FINE_SERVICE_URL
         fromService:
           type: web
           name: fine-service
-          property: url
+          property: host
 
   # 2. User Service (Free Web Service protected by INTERNAL_SERVICE_SECRET)
   - type: web
@@ -127,17 +127,17 @@ services:
         fromService:
           type: web
           name: user-service
-          property: url
+          property: host
       - key: BOOK_SERVICE_URL
         fromService:
           type: web
           name: book-service
-          property: url
+          property: host
       - key: FINE_SERVICE_URL
         fromService:
           type: web
           name: fine-service
-          property: url
+          property: host
 
   # 5. Reservation Service (Free Web Service protected by INTERNAL_SERVICE_SECRET)
   - type: web
@@ -159,7 +159,7 @@ services:
         fromService:
           type: web
           name: book-service
-          property: url
+          property: host
 
   # 6. Fine Service (Free Web Service protected by INTERNAL_SERVICE_SECRET)
   - type: web
