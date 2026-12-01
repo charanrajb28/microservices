@@ -1,0 +1,89 @@
+name: Microservices CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  detect-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      api-gateway: ${{ steps.filter.outputs.api-gateway }}
+      user-service: ${{ steps.filter.outputs.user-service }}
+      book-service: ${{ steps.filter.outputs.book-service }}
+      borrowing-service: ${{ steps.filter.outputs.borrowing-service }}
+      reservation-service: ${{ steps.filter.outputs.reservation-service }}
+      fine-service: ${{ steps.filter.outputs.fine-service }}
+      notification-service: ${{ steps.filter.outputs.notification-service }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            api-gateway:
+              - 'services/api-gateway/**'
+              - 'packages/**'
+            user-service:
+              - 'services/user-service/**'
+              - 'packages/**'
+            book-service:
+              - 'services/book-service/**'
+              - 'packages/**'
+            borrowing-service:
+              - 'services/borrowing-service/**'
+              - 'packages/**'
+            reservation-service:
+              - 'services/reservation-service/**'
+              - 'packages/**'
+            fine-service:
+              - 'services/fine-service/**'
+              - 'packages/**'
+            notification-service:
+              - 'services/notification-service/**'
+              - 'packages/**'
+            frontend:
+              - 'frontend/**'
+
+  build-and-test-backend:
+    needs: detect-changes
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - api-gateway
+          - user-service
+          - book-service
+          - borrowing-service
+          - reservation-service
+          - fine-service
+          - notification-service
+    if: ${{ needs.detect-changes.outputs[matrix.service] == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:packages
+      - run: npm run build -w @college-library/${{ matrix.service }}
+      - run: npm test -w @college-library/${{ matrix.service }} --if-present
+      - name: Validate Docker build
+        run: docker build -f services/${{ matrix.service }}/Dockerfile -t clms-${{ matrix.service }}:${{ github.sha }} .
+
+  build-frontend:
+    needs: detect-changes
+    if: ${{ needs.detect-changes.outputs.frontend == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix frontend
+      - run: npm run build --prefix frontend

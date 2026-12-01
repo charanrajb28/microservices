@@ -1,0 +1,196 @@
+envVarGroups:
+  - name: clms-shared-secrets
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: DB_SSL
+        value: "true"
+      - key: KAFKA_BROKERS
+        sync: false
+      - key: KAFKA_SSL
+        value: "true"
+      - key: KAFKA_SASL_MECHANISM
+        value: scram-sha-256
+      - key: KAFKA_USERNAME
+        sync: false
+      - key: KAFKA_PASSWORD
+        sync: false
+      - key: KAFKA_CA_CERT
+        sync: false
+      - key: VALKEY_URL
+        sync: false
+      - key: VALKEY_TLS
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: INTERNAL_SERVICE_SECRET
+        generateValue: true
+      - key: EMAIL_FROM
+        value: library@college.edu
+
+services:
+  # 1. Public API Gateway
+  - type: web
+    name: api-gateway
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerfilePath: services/api-gateway/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - fromGroup: clms-shared-secrets
+      - key: PORT
+        value: "4000"
+      - key: CORS_ORIGIN
+        sync: false
+      - key: USER_SERVICE_URL
+        value: http://user-service:4001
+      - key: BOOK_SERVICE_URL
+        value: http://book-service:4002
+      - key: BORROWING_SERVICE_URL
+        value: http://borrowing-service:4003
+      - key: RESERVATION_SERVICE_URL
+        value: http://reservation-service:4004
+      - key: FINE_SERVICE_URL
+        value: http://fine-service:4005
+      - key: NOTIFICATION_SERVICE_URL
+        value: http://notification-service:4006
+
+  # 2. User Service (Private)
+  - type: pserv
+    name: user-service
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerfilePath: services/user-service/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - fromGroup: clms-shared-secrets
+      - key: PORT
+        value: "4001"
+      - key: USER_DATABASE_URL
+        sync: false
+
+  # 3. Book Service (Private)
+  - type: pserv
+    name: book-service
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerfilePath: services/book-service/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - fromGroup: clms-shared-secrets
+      - key: PORT
+        value: "4002"
+      - key: BOOK_DATABASE_URL
+        sync: false
+
+  # 4. Borrowing Service (Private)
+  - type: pserv
+    name: borrowing-service
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerfilePath: services/borrowing-service/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - fromGroup: clms-shared-secrets
+      - key: PORT
+        value: "4003"
+      - key: BORROWING_DATABASE_URL
+        sync: false
+      - key: USER_SERVICE_URL
+        value: http://user-service:4001
+      - key: BOOK_SERVICE_URL
+        value: http://book-service:4002
+      - key: FINE_SERVICE_URL
+        value: http://fine-service:4005
+
+  # 5. Reservation Service (Private)
+  - type: pserv
+    name: reservation-service
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerfilePath: services/reservation-service/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - fromGroup: clms-shared-secrets
+      - key: PORT
+        value: "4004"
+      - key: RESERVATION_DATABASE_URL
+        sync: false
+      - key: BOOK_SERVICE_URL
+        value: http://book-service:4002
+
+  # 6. Fine Service (Private)
+  - type: pserv
+    name: fine-service
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerfilePath: services/fine-service/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - fromGroup: clms-shared-secrets
+      - key: PORT
+        value: "4005"
+      - key: FINE_DATABASE_URL
+        sync: false
+
+  # 7a. Notification HTTP Read API (Private)
+  - type: pserv
+    name: notification-service
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerfilePath: services/notification-service/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - fromGroup: clms-shared-secrets
+      - key: PORT
+        value: "4006"
+      - key: NOTIFICATION_DATABASE_URL
+        sync: false
+
+  # 7b. Notification Kafka Background Worker
+  - type: worker
+    name: notification-worker
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerfilePath: services/notification-service/Dockerfile
+    dockerContext: .
+    dockerCommand: node services/notification-service/dist/worker.js
+    autoDeploy: true
+    envVars:
+      - fromGroup: clms-shared-secrets
+      - key: NOTIFICATION_DATABASE_URL
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
