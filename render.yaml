@@ -29,8 +29,6 @@ envVarGroups:
         generateValue: true
       - key: INTERNAL_SERVICE_SECRET
         generateValue: true
-      - key: EMAIL_FROM
-        value: library@college.edu
 
 services:
   # 1. Public API Gateway
@@ -59,8 +57,6 @@ services:
         value: http://reservation-service:4004
       - key: FINE_SERVICE_URL
         value: http://fine-service:4005
-      - key: NOTIFICATION_SERVICE_URL
-        value: http://notification-service:4006
 
   # 2. User Service (Private)
   - type: pserv
@@ -155,42 +151,3 @@ services:
       - key: FINE_DATABASE_URL
         sync: false
 
-  # 7a. Notification HTTP Read API (Private)
-  - type: pserv
-    name: notification-service
-    runtime: docker
-    region: singapore
-    plan: starter
-    dockerfilePath: services/notification-service/Dockerfile
-    dockerContext: .
-    healthCheckPath: /health
-    autoDeploy: true
-    envVars:
-      - fromGroup: clms-shared-secrets
-      - key: PORT
-        value: "4006"
-      - key: NOTIFICATION_DATABASE_URL
-        sync: false
-
-  # 7b. Notification Kafka Background Worker
-  - type: worker
-    name: notification-worker
-    runtime: docker
-    region: singapore
-    plan: starter
-    dockerfilePath: services/notification-service/Dockerfile
-    dockerContext: .
-    dockerCommand: node services/notification-service/dist/worker.js
-    autoDeploy: true
-    envVars:
-      - fromGroup: clms-shared-secrets
-      - key: NOTIFICATION_DATABASE_URL
-        sync: false
-      - key: SMTP_HOST
-        sync: false
-      - key: SMTP_PORT
-        value: "587"
-      - key: SMTP_USER
-        sync: false
-      - key: SMTP_PASS
-        sync: false

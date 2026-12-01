@@ -16,7 +16,6 @@ jobs:
       borrowing-service: ${{ steps.filter.outputs.borrowing-service }}
       reservation-service: ${{ steps.filter.outputs.reservation-service }}
       fine-service: ${{ steps.filter.outputs.fine-service }}
-      notification-service: ${{ steps.filter.outputs.notification-service }}
       frontend: ${{ steps.filter.outputs.frontend }}
     steps:
       - uses: actions/checkout@v4
@@ -42,9 +41,6 @@ jobs:
             fine-service:
               - 'services/fine-service/**'
               - 'packages/**'
-            notification-service:
-              - 'services/notification-service/**'
-              - 'packages/**'
             frontend:
               - 'frontend/**'
 
@@ -60,7 +56,6 @@ jobs:
           - borrowing-service
           - reservation-service
           - fine-service
-          - notification-service
     if: ${{ needs.detect-changes.outputs[matrix.service] == 'true' }}
     runs-on: ubuntu-latest
     steps:

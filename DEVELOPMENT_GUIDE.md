@@ -26,8 +26,6 @@
    npm run dev -w @college-library/borrowing-service
    npm run dev -w @college-library/reservation-service
    npm run dev -w @college-library/fine-service
-   npm run dev -w @college-library/notification-service
-   npm run dev:worker -w @college-library/notification-service
    npm run dev -w @college-library/frontend
    ```
 

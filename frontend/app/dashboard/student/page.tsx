@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Bell,
   BookOpen,
   CalendarClock,
   CreditCard,
@@ -53,39 +52,28 @@ interface FineItem {
   status: string;
 }
 
-interface NotificationItem {
-  id: string;
-  title: string;
-  message: string;
-  isRead: boolean;
-  createdAt: string;
-}
-
 export default function StudentDashboard() {
   const { user, loading: authLoading, logout } = useAuth();
   const [books, setBooks] = useState<BookItem[]>([]);
   const [borrowings, setBorrowings] = useState<BorrowingItem[]>([]);
   const [reservations, setReservations] = useState<ReservationItem[]>([]);
   const [fines, setFines] = useState<FineItem[]>([]);
-  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [query, setQuery] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
   const loadData = useCallback(async () => {
     try {
-      const [booksRes, borrowRes, resvRes, finesRes, notifRes] = await Promise.all([
+      const [booksRes, borrowRes, resvRes, finesRes] = await Promise.all([
         apiRequest<BookItem[]>(`/api/books?q=${encodeURIComponent(query)}&limit=12`),
         apiRequest<BorrowingItem[]>('/api/borrowing/my?limit=20'),
         apiRequest<ReservationItem[]>('/api/reservations/my?limit=20'),
         apiRequest<FineItem[]>('/api/fines/my?limit=20'),
-        apiRequest<NotificationItem[]>('/api/notifications/my?limit=10'),
       ]);
       setBooks(booksRes.data);
       setBorrowings(borrowRes.data);
       setReservations(resvRes.data);
       setFines(finesRes.data);
-      setNotifications(notifRes.data);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load dashboard data');
     }
@@ -162,15 +150,6 @@ export default function StudentDashboard() {
     }
   };
 
-  const handleMarkRead = async (id: string) => {
-    try {
-      await apiRequest(`/api/notifications/${id}/read`, { method: 'PATCH' });
-      await loadData();
-    } catch {
-      // ignore
-    }
-  };
-
   return (
     <DashboardShell title="Student & Faculty Portal" user={user} onLogout={logout}>
       {message && (
@@ -184,7 +163,7 @@ export default function StudentDashboard() {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
           label="Currently Borrowed"
           value={activeBorrowings.length}
@@ -200,11 +179,6 @@ export default function StudentDashboard() {
           value={`INR ${totalPendingAmount.toFixed(2)}`}
           icon={<CreditCard className="h-5 w-5" />}
           subtext={`${pendingFines.length} pending`}
-        />
-        <StatCard
-          label="Unread Alerts"
-          value={notifications.filter((n) => !n.isRead).length}
-          icon={<Bell className="h-5 w-5" />}
         />
       </div>
 
@@ -374,36 +348,8 @@ export default function StudentDashboard() {
         </div>
       </div>
 
-      {/* Notifications & Profile */}
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Card className="p-6">
-          <h2 className="text-base font-semibold text-slate-900">Notifications</h2>
-          <div className="mt-3 space-y-2.5">
-            {notifications.map((n) => (
-              <div
-                key={n.id}
-                className={`rounded-lg border p-3 ${n.isRead ? 'border-slate-200 bg-white' : 'border-blue-200 bg-blue-50/50'}`}
-              >
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-medium text-slate-900">{n.title}</p>
-                  {!n.isRead && (
-                    <button
-                      onClick={() => handleMarkRead(n.id)}
-                      className="text-xs font-medium text-blue-600 hover:underline"
-                    >
-                      Mark read
-                    </button>
-                  )}
-                </div>
-                <p className="mt-1 text-xs text-slate-600">{n.message}</p>
-              </div>
-            ))}
-            {notifications.length === 0 && (
-              <p className="text-sm text-slate-500">No notifications yet.</p>
-            )}
-          </div>
-        </Card>
-
+      {/* Profile */}
+      <div className="mt-6">
         <Card className="p-6">
           <div className="flex items-center gap-2">
             <User className="h-5 w-5 text-blue-600" />

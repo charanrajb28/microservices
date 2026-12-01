@@ -6,8 +6,7 @@ The platform follows a strict **database-per-service** microservices architectur
 
 - **Vercel (Next.js App Router)**: Hosts the Student/Faculty, Librarian, and Admin dashboards. Communicates exclusively with the public **API Gateway**.
 - **Render Web Service (`api-gateway`)**: Single public backend entry point. Handles CORS, Helmet security headers, Valkey-backed rate limiting, JWT verification, role-based access control, correlation ID propagation (`x-correlation-id`), and reverse proxying to private microservices.
-- **Render Private Services**: `user-service`, `book-service`, `borrowing-service`, `reservation-service`, `fine-service`, and `notification-service` (HTTP read API). These communicate over Render's private network.
-- **Render Background Worker (`notification-worker`)**: Continuously consumes Kafka events to dispatch in-app and email notifications with automatic retries and Dead Letter Queues.
+- **Render Private Services**: `user-service`, `book-service`, `borrowing-service`, `reservation-service`, and `fine-service`. These communicate over Render's private network.
 
 ## Communication Patterns
 

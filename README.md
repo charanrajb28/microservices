@@ -12,7 +12,6 @@ A distributed, production-ready College Library Management Platform built with a
 | `borrowing-service` | Private Service | 4003 | `borrowing_db` |
 | `reservation-service` | Private Service | 4004 | `reservations_db` |
 | `fine-service` | Private Service | 4005 | `fines_db` |
-| `notification-service` | Private Service + Background Worker | 4006 | `notifications_db` |
 | `frontend` | Next.js App Router (Vercel) | 3000 | — |
 
 ## Quick Start (Local Docker)

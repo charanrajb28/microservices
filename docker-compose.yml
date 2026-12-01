@@ -77,7 +77,6 @@ services:
       BORROWING_SERVICE_URL: http://borrowing-service:4003
       RESERVATION_SERVICE_URL: http://reservation-service:4004
       FINE_SERVICE_URL: http://fine-service:4005
-      NOTIFICATION_SERVICE_URL: http://notification-service:4006
     depends_on:
       valkey:
         condition: service_healthy
@@ -187,46 +186,6 @@ services:
       INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev_internal_service_secret_change_in_production}
     depends_on:
       postgres:
-        condition: service_healthy
-    networks:
-      - clms-network
-
-  notification-service:
-    build:
-      context: .
-      dockerfile: services/notification-service/Dockerfile
-    container_name: clms-notification-service
-    ports:
-      - "4006:4006"
-    environment:
-      NODE_ENV: development
-      PORT: 4006
-      DATABASE_URL: ${NOTIFICATION_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/notifications_db}
-      KAFKA_BROKERS: ${KAFKA_BROKERS:-kafka:9092}
-      VALKEY_URL: ${VALKEY_URL:-redis://valkey:6379}
-      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev_internal_service_secret_change_in_production}
-    depends_on:
-      postgres:
-        condition: service_healthy
-    networks:
-      - clms-network
-
-  notification-worker:
-    build:
-      context: .
-      dockerfile: services/notification-service/Dockerfile
-    container_name: clms-notification-worker
-    command: ["node", "services/notification-service/dist/worker.js"]
-    environment:
-      NODE_ENV: development
-      DATABASE_URL: ${NOTIFICATION_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/notifications_db}
-      KAFKA_BROKERS: ${KAFKA_BROKERS:-kafka:9092}
-      VALKEY_URL: ${VALKEY_URL:-redis://valkey:6379}
-      EMAIL_FROM: ${EMAIL_FROM:-library@college.edu}
-    depends_on:
-      postgres:
-        condition: service_healthy
-      kafka:
         condition: service_healthy
     networks:
       - clms-network

@@ -8,7 +8,6 @@
    - `borrowing_db`
    - `reservations_db`
    - `fines_db`
-   - `notifications_db`
 3. Copy the Service URI and replace the database name for each service's `*_DATABASE_URL` with `?sslmode=require` and `DB_SSL=true`.
 
 ## 2. Aiven for Apache Kafka

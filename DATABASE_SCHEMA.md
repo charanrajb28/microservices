@@ -9,7 +9,6 @@ Each microservice owns an isolated logical database. No service reads or modifie
 | Borrowing Service | `borrowing_db` | `borrowing_policies`, `borrowing_records`, `outbox_events` |
 | Reservation Service | `reservations_db` | `reservations`, `outbox_events`, `processed_events` |
 | Fine Service | `fines_db` | `fine_policies`, `fines`, `fine_payments`, `outbox_events`, `processed_events` |
-| Notification Service | `notifications_db` | `notifications`, `processed_events` |
 
 ## Key Integrity Constraints
 

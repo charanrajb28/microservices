@@ -10,7 +10,7 @@ Start all services plus local PostgreSQL, Kafka, and Valkey:
 docker compose up --build
 ```
 
-- `postgres` initializes all 6 logical databases (`users_db`, `books_db`, `borrowing_db`, `reservations_db`, `fines_db`, `notifications_db`) via `infrastructure/postgres/init-databases.sql`.
+- `postgres` initializes all 5 logical databases (`users_db`, `books_db`, `borrowing_db`, `reservations_db`, `fines_db`) via `infrastructure/postgres/init-databases.sql`.
 - `valkey` runs on port `6379`.
 - `kafka` runs on port `9092`.
 
@@ -19,5 +19,5 @@ docker compose up --build
 To point the Dockerized services at Aiven-managed PostgreSQL, Kafka, and Valkey, set the connection variables in `.env` and start only the application containers:
 
 ```bash
-docker compose up --build api-gateway user-service book-service borrowing-service reservation-service fine-service notification-service notification-worker
+docker compose up --build api-gateway user-service book-service borrowing-service reservation-service fine-service
 ```

@@ -48,8 +48,3 @@ All endpoints are exposed through the **API Gateway** (`NEXT_PUBLIC_API_URL`, de
 - `POST /api/fines/:id/waive` — Waive fine with reason (`LIBRARIAN`, `ADMIN`).
 - `GET /api/fines/reports` — Fine collection reports (`LIBRARIAN`, `ADMIN`).
 - `GET /api/fines/policies` & `PATCH /api/fines/policies` (`ADMIN`).
-
-## Notifications (`/api/notifications/*`)
-- `GET /api/notifications/my` — User's in-app notifications.
-- `PATCH /api/notifications/:id/read` — Mark notification as read.
-- `POST /api/notifications/announcements` — Send announcement (`LIBRARIAN`, `ADMIN`).

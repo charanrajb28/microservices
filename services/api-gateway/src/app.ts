@@ -117,19 +117,6 @@ export function createApp(valkey?: ValkeyClientWrapper) {
     createServiceProxy(config.services.fine, 'fine-service', '/api/fines', '/fines', logger)
   );
 
-  // Notification routes -> Notification Service
-  app.use(
-    '/api/notifications',
-    authenticateJwt,
-    createServiceProxy(
-      config.services.notification,
-      'notification-service',
-      '/api/notifications',
-      '/notifications',
-      logger
-    )
-  );
-
   app.use((_req, res) => {
     res.status(404).json({
       success: false,

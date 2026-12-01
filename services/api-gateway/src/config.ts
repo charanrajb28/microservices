@@ -11,6 +11,5 @@ export const config = {
     borrowing: process.env.BORROWING_SERVICE_URL || 'http://localhost:4003',
     reservation: process.env.RESERVATION_SERVICE_URL || 'http://localhost:4004',
     fine: process.env.FINE_SERVICE_URL || 'http://localhost:4005',
-    notification: process.env.NOTIFICATION_SERVICE_URL || 'http://localhost:4006',
   },
 };

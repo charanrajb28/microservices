@@ -15,7 +15,6 @@ See `.env.example` for the complete template.
 | `BORROWING_DATABASE_URL` | PostgreSQL connection URI for `borrowing_db` |
 | `RESERVATION_DATABASE_URL` | PostgreSQL connection URI for `reservations_db` |
 | `FINE_DATABASE_URL` | PostgreSQL connection URI for `fines_db` |
-| `NOTIFICATION_DATABASE_URL` | PostgreSQL connection URI for `notifications_db` |
 | `KAFKA_BROKERS` | Comma-separated Kafka broker host:port list |
 | `KAFKA_SSL` | Set `true` for Aiven Kafka TLS |
 | `KAFKA_SASL_MECHANISM` | `scram-sha-256`, `scram-sha-512`, or `plain` |
@@ -24,4 +23,3 @@ See `.env.example` for the complete template.
 | `VALKEY_URL` | Valkey connection URI (`redis://` or `rediss://`) |
 | `VALKEY_TLS` | Set `true` for Aiven Valkey TLS |
 | `USER_SERVICE_URL`, `BOOK_SERVICE_URL`, etc. | Private networking URLs for internal service calls |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | Email delivery configuration for `notification-worker` |
