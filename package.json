@@ -1,0 +1,19 @@
+{
+  "name": "college-library-platform",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "services/*",
+    "frontend"
+  ],
+  "scripts": {
+    "build:packages": "npm run build -w @college-library/shared-types && npm run build -w @college-library/event-schemas && npm run build -w @college-library/logger && npm run build -w @college-library/common-utils",
+    "test": "npm test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2",
+    "@types/node": "^22.13.10"
+  }
+}
