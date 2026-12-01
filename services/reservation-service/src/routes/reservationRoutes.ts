@@ -81,7 +81,7 @@ export function createReservationRouter(
     requireAuth,
     asyncHandler(async (req, res) => {
       const updated = await reservationService.cancelReservation(
-        req.params.id,
+        String(req.params.id),
         req.user!.sub,
         req.user!.roles
       );
@@ -93,7 +93,7 @@ export function createReservationRouter(
     '/:id/fulfill',
     requireRoles(UserRole.LIBRARIAN, UserRole.ADMIN),
     asyncHandler(async (req, res) => {
-      const updated = await reservationService.fulfillReservation(req.params.id);
+      const updated = await reservationService.fulfillReservation(String(req.params.id));
       res.json({ success: true, data: updated });
     })
   );

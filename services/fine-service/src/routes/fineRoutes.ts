@@ -112,7 +112,7 @@ export function createFineRouter(fineService: FineService, repo: FineRepository)
     validateBody(paySchema),
     asyncHandler(async (req, res) => {
       const result = await fineService.payFine(
-        req.params.id,
+        String(req.params.id),
         req.user!.sub,
         req.user!.roles,
         req.body,
@@ -127,7 +127,11 @@ export function createFineRouter(fineService: FineService, repo: FineRepository)
     requireRoles(UserRole.LIBRARIAN, UserRole.ADMIN),
     validateBody(waiveSchema),
     asyncHandler(async (req, res) => {
-      const waived = await fineService.waiveFine(req.params.id, req.user!.sub, req.body.reason);
+      const waived = await fineService.waiveFine(
+        String(req.params.id),
+        req.user!.sub,
+        req.body.reason
+      );
       res.json({ success: true, data: waived });
     })
   );

@@ -147,7 +147,7 @@ export function createBorrowingRouter(
     requireAuth,
     asyncHandler(async (req, res) => {
       const record = await borrowingService.renewBook(
-        req.params.id,
+        String(req.params.id),
         req.user!.sub,
         req.user!.roles
       );

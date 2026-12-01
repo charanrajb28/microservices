@@ -69,7 +69,7 @@ export function createUserRouter(userService: UserService, repo: UserRepository)
   router.get(
     '/by-usn/:usn',
     asyncHandler(async (req, res) => {
-      const user = await userService.getUserByUsn(req.params.usn);
+      const user = await userService.getUserByUsn(String(req.params.usn));
       res.json({ success: true, data: user });
     })
   );
@@ -120,7 +120,7 @@ export function createUserRouter(userService: UserService, repo: UserRepository)
     validateBody(updateStatusSchema),
     asyncHandler(async (req, res) => {
       const updated = await userService.updateUserStatus(
-        req.params.id,
+        String(req.params.id),
         req.body.status,
         req.user!.sub,
         req.correlationId
@@ -132,7 +132,7 @@ export function createUserRouter(userService: UserService, repo: UserRepository)
   router.get(
     '/:id',
     asyncHandler(async (req, res) => {
-      const user = await userService.getUserById(req.params.id);
+      const user = await userService.getUserById(String(req.params.id));
       res.json({ success: true, data: user });
     })
   );

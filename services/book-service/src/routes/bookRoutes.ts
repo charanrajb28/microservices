@@ -79,7 +79,7 @@ export function createBookRouter(bookService: BookService, repo: BookRepository)
   router.get(
     '/copies/accession/:accessionNumber',
     asyncHandler(async (req, res) => {
-      const copy = await repo.findCopyByAccession(req.params.accessionNumber);
+      const copy = await repo.findCopyByAccession(String(req.params.accessionNumber));
       if (!copy) throw new NotFoundError('Physical copy not found');
       res.json({ success: true, data: copy });
     })
@@ -88,7 +88,7 @@ export function createBookRouter(bookService: BookService, repo: BookRepository)
   router.get(
     '/copies/:copyId',
     asyncHandler(async (req, res) => {
-      const copy = await repo.findCopyById(req.params.copyId);
+      const copy = await repo.findCopyById(String(req.params.copyId));
       if (!copy) throw new NotFoundError('Physical copy not found');
       res.json({ success: true, data: copy });
     })
@@ -99,7 +99,7 @@ export function createBookRouter(bookService: BookService, repo: BookRepository)
     validateBody(updateCopyStatusSchema),
     asyncHandler(async (req, res) => {
       const copy = await bookService.updateCopyStatus(
-        req.params.copyId,
+        String(req.params.copyId),
         req.body.status,
         req.body.location,
         req.correlationId
@@ -148,7 +148,7 @@ export function createBookRouter(bookService: BookService, repo: BookRepository)
   router.get(
     '/:id',
     asyncHandler(async (req, res) => {
-      const book = await bookService.getBookById(req.params.id);
+      const book = await bookService.getBookById(String(req.params.id));
       res.json({ success: true, data: book });
     })
   );
@@ -158,7 +158,7 @@ export function createBookRouter(bookService: BookService, repo: BookRepository)
     requireRoles(UserRole.LIBRARIAN, UserRole.ADMIN),
     validateBody(updateBookSchema),
     asyncHandler(async (req, res) => {
-      const book = await bookService.updateBook(req.params.id, req.body, req.correlationId);
+      const book = await bookService.updateBook(String(req.params.id), req.body, req.correlationId);
       res.json({ success: true, data: book });
     })
   );
@@ -168,7 +168,7 @@ export function createBookRouter(bookService: BookService, repo: BookRepository)
     requireRoles(UserRole.LIBRARIAN, UserRole.ADMIN),
     asyncHandler(async (req, res) => {
       const book = await bookService.updateBook(
-        req.params.id,
+        String(req.params.id),
         { isArchived: true },
         req.correlationId
       );
@@ -179,7 +179,7 @@ export function createBookRouter(bookService: BookService, repo: BookRepository)
   router.get(
     '/:id/copies',
     asyncHandler(async (req, res) => {
-      const copies = await repo.getCopiesByBookId(req.params.id);
+      const copies = await repo.getCopiesByBookId(String(req.params.id));
       res.json({ success: true, data: copies });
     })
   );
@@ -190,7 +190,7 @@ export function createBookRouter(bookService: BookService, repo: BookRepository)
     validateBody(addCopiesSchema),
     asyncHandler(async (req, res) => {
       const copies = await bookService.addCopies(
-        req.params.id,
+        String(req.params.id),
         req.body.count,
         req.body.location
       );
