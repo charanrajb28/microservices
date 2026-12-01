@@ -6,6 +6,7 @@ import {
   correlationIdMiddleware,
   errorHandlerMiddleware,
   extractGatewayUserMiddleware,
+  requireInternalSecret,
   ValkeyClientWrapper,
 } from '@college-library/common-utils';
 import { UserRepository } from './repositories/userRepository';
@@ -19,6 +20,7 @@ export function createApp(pool: Pool, valkey: ValkeyClientWrapper) {
 
   app.use(express.json());
   app.use(correlationIdMiddleware);
+  app.use(requireInternalSecret);
   app.use(extractGatewayUserMiddleware);
   app.use(requestLoggerMiddleware(logger));
 

@@ -85,6 +85,27 @@ export function extractGatewayUserMiddleware(
   next();
 }
 
+export function requireInternalSecret(
+  req: Request,
+  _res: Response,
+  next: NextFunction
+): void {
+  if (req.path === '/health' || req.path === '/ready') {
+    return next();
+  }
+
+  const expected = process.env.INTERNAL_SERVICE_SECRET;
+  if (!expected) {
+    return next();
+  }
+
+  const provided = req.headers['x-internal-service-secret'];
+  if (provided !== expected) {
+    return next(new UnauthorizedError('Invalid or missing internal service secret'));
+  }
+  next();
+}
+
 export function requireAuth(
   req: AuthenticatedRequest,
   _res: Response,

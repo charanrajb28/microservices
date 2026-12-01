@@ -36,9 +36,10 @@ services:
     name: api-gateway
     runtime: docker
     region: singapore
-    plan: starter
+    plan: free
     dockerfilePath: services/api-gateway/Dockerfile
     dockerContext: .
+    healthCheckPath: /health
     autoDeploy: true
     envVars:
       - fromGroup: clms-shared-secrets
@@ -47,24 +48,40 @@ services:
       - key: CORS_ORIGIN
         sync: false
       - key: USER_SERVICE_URL
-        value: http://user-service:4001
+        fromService:
+          type: web
+          name: user-service
+          property: url
       - key: BOOK_SERVICE_URL
-        value: http://book-service:4002
+        fromService:
+          type: web
+          name: book-service
+          property: url
       - key: BORROWING_SERVICE_URL
-        value: http://borrowing-service:4003
+        fromService:
+          type: web
+          name: borrowing-service
+          property: url
       - key: RESERVATION_SERVICE_URL
-        value: http://reservation-service:4004
+        fromService:
+          type: web
+          name: reservation-service
+          property: url
       - key: FINE_SERVICE_URL
-        value: http://fine-service:4005
+        fromService:
+          type: web
+          name: fine-service
+          property: url
 
-  # 2. User Service (Private)
-  - type: pserv
+  # 2. User Service (Free Web Service protected by INTERNAL_SERVICE_SECRET)
+  - type: web
     name: user-service
     runtime: docker
     region: singapore
-    plan: starter
+    plan: free
     dockerfilePath: services/user-service/Dockerfile
     dockerContext: .
+    healthCheckPath: /health
     autoDeploy: true
     envVars:
       - fromGroup: clms-shared-secrets
@@ -73,14 +90,15 @@ services:
       - key: USER_DATABASE_URL
         sync: false
 
-  # 3. Book Service (Private)
-  - type: pserv
+  # 3. Book Service (Free Web Service protected by INTERNAL_SERVICE_SECRET)
+  - type: web
     name: book-service
     runtime: docker
     region: singapore
-    plan: starter
+    plan: free
     dockerfilePath: services/book-service/Dockerfile
     dockerContext: .
+    healthCheckPath: /health
     autoDeploy: true
     envVars:
       - fromGroup: clms-shared-secrets
@@ -89,14 +107,15 @@ services:
       - key: BOOK_DATABASE_URL
         sync: false
 
-  # 4. Borrowing Service (Private)
-  - type: pserv
+  # 4. Borrowing Service (Free Web Service protected by INTERNAL_SERVICE_SECRET)
+  - type: web
     name: borrowing-service
     runtime: docker
     region: singapore
-    plan: starter
+    plan: free
     dockerfilePath: services/borrowing-service/Dockerfile
     dockerContext: .
+    healthCheckPath: /health
     autoDeploy: true
     envVars:
       - fromGroup: clms-shared-secrets
@@ -105,20 +124,30 @@ services:
       - key: BORROWING_DATABASE_URL
         sync: false
       - key: USER_SERVICE_URL
-        value: http://user-service:4001
+        fromService:
+          type: web
+          name: user-service
+          property: url
       - key: BOOK_SERVICE_URL
-        value: http://book-service:4002
+        fromService:
+          type: web
+          name: book-service
+          property: url
       - key: FINE_SERVICE_URL
-        value: http://fine-service:4005
+        fromService:
+          type: web
+          name: fine-service
+          property: url
 
-  # 5. Reservation Service (Private)
-  - type: pserv
+  # 5. Reservation Service (Free Web Service protected by INTERNAL_SERVICE_SECRET)
+  - type: web
     name: reservation-service
     runtime: docker
     region: singapore
-    plan: starter
+    plan: free
     dockerfilePath: services/reservation-service/Dockerfile
     dockerContext: .
+    healthCheckPath: /health
     autoDeploy: true
     envVars:
       - fromGroup: clms-shared-secrets
@@ -127,16 +156,20 @@ services:
       - key: RESERVATION_DATABASE_URL
         sync: false
       - key: BOOK_SERVICE_URL
-        value: http://book-service:4002
+        fromService:
+          type: web
+          name: book-service
+          property: url
 
-  # 6. Fine Service (Private)
-  - type: pserv
+  # 6. Fine Service (Free Web Service protected by INTERNAL_SERVICE_SECRET)
+  - type: web
     name: fine-service
     runtime: docker
     region: singapore
-    plan: starter
+    plan: free
     dockerfilePath: services/fine-service/Dockerfile
     dockerContext: .
+    healthCheckPath: /health
     autoDeploy: true
     envVars:
       - fromGroup: clms-shared-secrets
@@ -144,4 +177,3 @@ services:
         value: "4005"
       - key: FINE_DATABASE_URL
         sync: false
-
