@@ -32,7 +32,10 @@ export function createKafkaClient(clientId: string, logger: StructuredLogger): K
     | 'plain'
     | 'scram-sha-256'
     | 'scram-sha-512';
-  const caCert = process.env.KAFKA_CA_CERT;
+  const rawCaCert = process.env.KAFKA_CA_CERT;
+  const caCert = rawCaCert
+    ? rawCaCert.trim().replace(/^['"]+|['"]+$/g, '').replace(/\\n/g, '\n').trim()
+    : undefined;
 
   let sasl: SASLOptions | undefined;
   if (username && password) {
@@ -49,7 +52,7 @@ export function createKafkaClient(clientId: string, logger: StructuredLogger): K
     logLevel: logLevel.WARN,
     ssl: useSsl
       ? caCert
-        ? { ca: [caCert.replace(/\\n/g, '\n')], rejectUnauthorized: true }
+        ? { ca: [caCert], rejectUnauthorized: true }
         : { rejectUnauthorized: false }
       : undefined,
     sasl,

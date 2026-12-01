@@ -7,8 +7,22 @@ export function buildPgPoolConfig(connectionString: string): PoolConfig {
     connectionString.includes('sslmode=require') ||
     connectionString.includes('aivencloud.com');
 
+  let sanitizedConnectionString = connectionString;
+  if (useSsl) {
+    try {
+      const parsed = new URL(connectionString);
+      parsed.searchParams.delete('sslmode');
+      parsed.searchParams.delete('uselibpqcompat');
+      sanitizedConnectionString = parsed.toString();
+    } catch {
+      sanitizedConnectionString = connectionString
+        .replace(/([?&])(sslmode|uselibpqcompat)=[^&]*/gi, '$1')
+        .replace(/[?&]$/, '');
+    }
+  }
+
   return {
-    connectionString,
+    connectionString: sanitizedConnectionString,
     max: Number(process.env.DB_POOL_MAX || 15),
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 10000,
