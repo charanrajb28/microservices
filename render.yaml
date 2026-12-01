@@ -39,7 +39,6 @@ services:
     plan: starter
     dockerfilePath: services/api-gateway/Dockerfile
     dockerContext: .
-    healthCheckPath: /health
     autoDeploy: true
     envVars:
       - fromGroup: clms-shared-secrets
@@ -66,7 +65,6 @@ services:
     plan: starter
     dockerfilePath: services/user-service/Dockerfile
     dockerContext: .
-    healthCheckPath: /health
     autoDeploy: true
     envVars:
       - fromGroup: clms-shared-secrets
@@ -83,7 +81,6 @@ services:
     plan: starter
     dockerfilePath: services/book-service/Dockerfile
     dockerContext: .
-    healthCheckPath: /health
     autoDeploy: true
     envVars:
       - fromGroup: clms-shared-secrets
@@ -100,7 +97,6 @@ services:
     plan: starter
     dockerfilePath: services/borrowing-service/Dockerfile
     dockerContext: .
-    healthCheckPath: /health
     autoDeploy: true
     envVars:
       - fromGroup: clms-shared-secrets
@@ -123,7 +119,6 @@ services:
     plan: starter
     dockerfilePath: services/reservation-service/Dockerfile
     dockerContext: .
-    healthCheckPath: /health
     autoDeploy: true
     envVars:
       - fromGroup: clms-shared-secrets
@@ -142,7 +137,6 @@ services:
     plan: starter
     dockerfilePath: services/fine-service/Dockerfile
     dockerContext: .
-    healthCheckPath: /health
     autoDeploy: true
     envVars:
       - fromGroup: clms-shared-secrets
