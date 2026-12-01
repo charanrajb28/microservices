@@ -58,134 +58,56 @@ services:
     networks:
       - clms-network
 
-  api-gateway:
+  backend:
     build:
       context: .
-      dockerfile: services/api-gateway/Dockerfile
-    container_name: clms-api-gateway
+      dockerfile: Dockerfile
+    container_name: clms-backend
     ports:
-      - "4000:4000"
+      - "4000:4000" # API Gateway
+      - "4001:4001" # User Service
+      - "4002:4002" # Book Service
+      - "4003:4003" # Borrowing Service
+      - "4004:4004" # Reservation Service
+      - "4005:4005" # Fine Service
     environment:
-      NODE_ENV: development
+      NODE_ENV: ${NODE_ENV:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
       PORT: 4000
-      CORS_ORIGIN: http://localhost:3000
-      JWT_SECRET: ${JWT_SECRET:-dev_jwt_secret_change_in_production_min_32_chars}
-      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev_internal_service_secret_change_in_production}
-      VALKEY_URL: ${VALKEY_URL:-redis://valkey:6379}
-      USER_SERVICE_URL: http://user-service:4001
-      BOOK_SERVICE_URL: http://book-service:4002
-      BORROWING_SERVICE_URL: http://borrowing-service:4003
-      RESERVATION_SERVICE_URL: http://reservation-service:4004
-      FINE_SERVICE_URL: http://fine-service:4005
-    depends_on:
-      valkey:
-        condition: service_healthy
-    networks:
-      - clms-network
-
-  user-service:
-    build:
-      context: .
-      dockerfile: services/user-service/Dockerfile
-    container_name: clms-user-service
-    ports:
-      - "4001:4001"
-    environment:
-      NODE_ENV: development
-      PORT: 4001
-      DATABASE_URL: ${USER_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/users_db}
-      KAFKA_BROKERS: ${KAFKA_BROKERS:-kafka:9092}
-      VALKEY_URL: ${VALKEY_URL:-redis://valkey:6379}
+      USER_SERVICE_PORT: 4001
+      BOOK_SERVICE_PORT: 4002
+      BORROWING_SERVICE_PORT: 4003
+      RESERVATION_SERVICE_PORT: 4004
+      FINE_SERVICE_PORT: 4005
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
       JWT_SECRET: ${JWT_SECRET:-dev_jwt_secret_change_in_production_min_32_chars}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev_refresh_secret_change_in_production_min_32_chars}
       INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev_internal_service_secret_change_in_production}
+      DB_SSL: ${DB_SSL:-false}
+      USER_DATABASE_URL: ${USER_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/users_db}
+      BOOK_DATABASE_URL: ${BOOK_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/books_db}
+      BORROWING_DATABASE_URL: ${BORROWING_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/borrowing_db}
+      RESERVATION_DATABASE_URL: ${RESERVATION_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/reservations_db}
+      FINE_DATABASE_URL: ${FINE_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/fines_db}
+      KAFKA_BROKERS: ${KAFKA_BROKERS:-kafka:9092}
+      KAFKA_SSL: ${KAFKA_SSL:-false}
+      KAFKA_SASL_MECHANISM: ${KAFKA_SASL_MECHANISM:-scram-sha-256}
+      KAFKA_USERNAME: ${KAFKA_USERNAME:-}
+      KAFKA_PASSWORD: ${KAFKA_PASSWORD:-}
+      KAFKA_CA_CERT: ${KAFKA_CA_CERT:-}
+      VALKEY_URL: ${VALKEY_URL:-redis://valkey:6379}
+      VALKEY_TLS: ${VALKEY_TLS:-false}
+      USER_SERVICE_URL: http://127.0.0.1:4001
+      BOOK_SERVICE_URL: http://127.0.0.1:4002
+      BORROWING_SERVICE_URL: http://127.0.0.1:4003
+      RESERVATION_SERVICE_URL: http://127.0.0.1:4004
+      FINE_SERVICE_URL: http://127.0.0.1:4005
     depends_on:
       postgres:
         condition: service_healthy
-    networks:
-      - clms-network
-
-  book-service:
-    build:
-      context: .
-      dockerfile: services/book-service/Dockerfile
-    container_name: clms-book-service
-    ports:
-      - "4002:4002"
-    environment:
-      NODE_ENV: development
-      PORT: 4002
-      DATABASE_URL: ${BOOK_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/books_db}
-      KAFKA_BROKERS: ${KAFKA_BROKERS:-kafka:9092}
-      VALKEY_URL: ${VALKEY_URL:-redis://valkey:6379}
-      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev_internal_service_secret_change_in_production}
-    depends_on:
-      postgres:
+      valkey:
         condition: service_healthy
-    networks:
-      - clms-network
-
-  borrowing-service:
-    build:
-      context: .
-      dockerfile: services/borrowing-service/Dockerfile
-    container_name: clms-borrowing-service
-    ports:
-      - "4003:4003"
-    environment:
-      NODE_ENV: development
-      PORT: 4003
-      DATABASE_URL: ${BORROWING_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/borrowing_db}
-      KAFKA_BROKERS: ${KAFKA_BROKERS:-kafka:9092}
-      VALKEY_URL: ${VALKEY_URL:-redis://valkey:6379}
-      USER_SERVICE_URL: http://user-service:4001
-      BOOK_SERVICE_URL: http://book-service:4002
-      FINE_SERVICE_URL: http://fine-service:4005
-      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev_internal_service_secret_change_in_production}
-    depends_on:
-      postgres:
-        condition: service_healthy
-    networks:
-      - clms-network
-
-  reservation-service:
-    build:
-      context: .
-      dockerfile: services/reservation-service/Dockerfile
-    container_name: clms-reservation-service
-    ports:
-      - "4004:4004"
-    environment:
-      NODE_ENV: development
-      PORT: 4004
-      DATABASE_URL: ${RESERVATION_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/reservations_db}
-      KAFKA_BROKERS: ${KAFKA_BROKERS:-kafka:9092}
-      VALKEY_URL: ${VALKEY_URL:-redis://valkey:6379}
-      BOOK_SERVICE_URL: http://book-service:4002
-      USER_SERVICE_URL: http://user-service:4001
-      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev_internal_service_secret_change_in_production}
-    depends_on:
-      postgres:
-        condition: service_healthy
-    networks:
-      - clms-network
-
-  fine-service:
-    build:
-      context: .
-      dockerfile: services/fine-service/Dockerfile
-    container_name: clms-fine-service
-    ports:
-      - "4005:4005"
-    environment:
-      NODE_ENV: development
-      PORT: 4005
-      DATABASE_URL: ${FINE_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/fines_db}
-      KAFKA_BROKERS: ${KAFKA_BROKERS:-kafka:9092}
-      VALKEY_URL: ${VALKEY_URL:-redis://valkey:6379}
-      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev_internal_service_secret_change_in_production}
-    depends_on:
-      postgres:
+      kafka:
         condition: service_healthy
     networks:
       - clms-network

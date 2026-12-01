@@ -31,149 +31,47 @@ envVarGroups:
         generateValue: true
 
 services:
-  # 1. Public API Gateway
+  # Unified Backend Container (runs API Gateway + all 5 microservices on isolated ports 4000-4005)
   - type: web
-    name: api-gateway
+    name: clms-backend
     runtime: docker
     region: singapore
     plan: free
-    dockerfilePath: services/api-gateway/Dockerfile
+    dockerfilePath: Dockerfile
     dockerContext: .
     healthCheckPath: /health
     autoDeploy: true
     envVars:
       - fromGroup: clms-shared-secrets
-      - key: PORT
-        value: "4000"
       - key: CORS_ORIGIN
         sync: false
-      - key: USER_SERVICE_URL
-        fromService:
-          type: web
-          name: user-service
-          property: host
-      - key: BOOK_SERVICE_URL
-        fromService:
-          type: web
-          name: book-service
-          property: host
-      - key: BORROWING_SERVICE_URL
-        fromService:
-          type: web
-          name: borrowing-service
-          property: host
-      - key: RESERVATION_SERVICE_URL
-        fromService:
-          type: web
-          name: reservation-service
-          property: host
-      - key: FINE_SERVICE_URL
-        fromService:
-          type: web
-          name: fine-service
-          property: host
-
-  # 2. User Service (Free Web Service protected by INTERNAL_SERVICE_SECRET)
-  - type: web
-    name: user-service
-    runtime: docker
-    region: singapore
-    plan: free
-    dockerfilePath: services/user-service/Dockerfile
-    dockerContext: .
-    healthCheckPath: /health
-    autoDeploy: true
-    envVars:
-      - fromGroup: clms-shared-secrets
-      - key: PORT
+      - key: USER_SERVICE_PORT
         value: "4001"
+      - key: BOOK_SERVICE_PORT
+        value: "4002"
+      - key: BORROWING_SERVICE_PORT
+        value: "4003"
+      - key: RESERVATION_SERVICE_PORT
+        value: "4004"
+      - key: FINE_SERVICE_PORT
+        value: "4005"
+      - key: USER_SERVICE_URL
+        value: http://127.0.0.1:4001
+      - key: BOOK_SERVICE_URL
+        value: http://127.0.0.1:4002
+      - key: BORROWING_SERVICE_URL
+        value: http://127.0.0.1:4003
+      - key: RESERVATION_SERVICE_URL
+        value: http://127.0.0.1:4004
+      - key: FINE_SERVICE_URL
+        value: http://127.0.0.1:4005
       - key: USER_DATABASE_URL
         sync: false
-
-  # 3. Book Service (Free Web Service protected by INTERNAL_SERVICE_SECRET)
-  - type: web
-    name: book-service
-    runtime: docker
-    region: singapore
-    plan: free
-    dockerfilePath: services/book-service/Dockerfile
-    dockerContext: .
-    healthCheckPath: /health
-    autoDeploy: true
-    envVars:
-      - fromGroup: clms-shared-secrets
-      - key: PORT
-        value: "4002"
       - key: BOOK_DATABASE_URL
         sync: false
-
-  # 4. Borrowing Service (Free Web Service protected by INTERNAL_SERVICE_SECRET)
-  - type: web
-    name: borrowing-service
-    runtime: docker
-    region: singapore
-    plan: free
-    dockerfilePath: services/borrowing-service/Dockerfile
-    dockerContext: .
-    healthCheckPath: /health
-    autoDeploy: true
-    envVars:
-      - fromGroup: clms-shared-secrets
-      - key: PORT
-        value: "4003"
       - key: BORROWING_DATABASE_URL
         sync: false
-      - key: USER_SERVICE_URL
-        fromService:
-          type: web
-          name: user-service
-          property: host
-      - key: BOOK_SERVICE_URL
-        fromService:
-          type: web
-          name: book-service
-          property: host
-      - key: FINE_SERVICE_URL
-        fromService:
-          type: web
-          name: fine-service
-          property: host
-
-  # 5. Reservation Service (Free Web Service protected by INTERNAL_SERVICE_SECRET)
-  - type: web
-    name: reservation-service
-    runtime: docker
-    region: singapore
-    plan: free
-    dockerfilePath: services/reservation-service/Dockerfile
-    dockerContext: .
-    healthCheckPath: /health
-    autoDeploy: true
-    envVars:
-      - fromGroup: clms-shared-secrets
-      - key: PORT
-        value: "4004"
       - key: RESERVATION_DATABASE_URL
         sync: false
-      - key: BOOK_SERVICE_URL
-        fromService:
-          type: web
-          name: book-service
-          property: host
-
-  # 6. Fine Service (Free Web Service protected by INTERNAL_SERVICE_SECRET)
-  - type: web
-    name: fine-service
-    runtime: docker
-    region: singapore
-    plan: free
-    dockerfilePath: services/fine-service/Dockerfile
-    dockerContext: .
-    healthCheckPath: /health
-    autoDeploy: true
-    envVars:
-      - fromGroup: clms-shared-secrets
-      - key: PORT
-        value: "4005"
       - key: FINE_DATABASE_URL
         sync: false
