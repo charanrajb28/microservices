@@ -39,29 +39,29 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-white px-4">
-      <Card className="w-full max-w-md p-8">
-        <div className="flex items-center gap-3 border-b border-black pb-5">
-          <div className="flex h-10 w-10 items-center justify-center border border-black bg-black text-xs font-extrabold tracking-widest text-white">
-            CL
+    <div className="flex min-h-screen items-center justify-center bg-[#fafafa] px-4">
+      <Card className="w-full max-w-sm border-black p-6">
+        <div className="flex items-center gap-2.5 border-b border-[#eaeaea] pb-4">
+          <div className="flex h-8 w-8 items-center justify-center border border-black bg-black text-[10px] font-extrabold tracking-tight text-white">
+            CL<span className="text-[#0070f3]">.</span>
           </div>
           <div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-black">Sign In</h1>
-            <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-neutral-500">
+            <h1 className="text-lg font-extrabold tracking-[-0.03em] text-black">Sign In</h1>
+            <p className="text-[10px] font-medium tracking-[0.02em] text-neutral-500">
               College Library Management Platform
             </p>
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+        <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
           {error && (
-            <div className="border border-black bg-black px-3.5 py-2.5 text-sm font-medium text-white">
+            <div className="border border-black bg-black px-3 py-2 text-xs font-medium text-white">
               {error}
             </div>
           )}
 
           <div>
-            <label className="block text-[11px] font-bold uppercase tracking-[0.1em] text-neutral-700">
+            <label className="block text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-600">
               Email
             </label>
             <input
@@ -70,12 +70,12 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="student@college.edu"
-              className="mt-1.5 w-full rounded-none border border-neutral-400 bg-white px-3 py-2.5 text-sm text-black placeholder:text-neutral-400 focus:border-black"
+              className="mt-1 w-full rounded-none border border-[#eaeaea] bg-white px-2.5 py-1.5 text-xs text-black placeholder:text-neutral-400 focus:border-[#0070f3]"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold uppercase tracking-[0.1em] text-neutral-700">
+            <label className="block text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-600">
               Password
             </label>
             <input
@@ -83,16 +83,16 @@ export default function LoginPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1.5 w-full rounded-none border border-neutral-400 bg-white px-3 py-2.5 text-sm text-black focus:border-black"
+              className="mt-1 w-full rounded-none border border-[#eaeaea] bg-white px-2.5 py-1.5 text-xs text-black focus:border-[#0070f3]"
             />
           </div>
 
-          <Button type="submit" disabled={loading} className="w-full py-3">
+          <Button type="submit" disabled={loading} className="w-full py-2">
             {loading ? 'Signing in...' : 'Sign In'}
           </Button>
         </form>
 
-        <p className="mt-6 border-t border-neutral-200 pt-4 text-center text-xs text-neutral-500">
+        <p className="mt-4 border-t border-[#eaeaea] pt-3 text-center text-[11px] tracking-[-0.01em] text-neutral-500">
           Accounts are provisioned by your library administrator.
         </p>
       </Card>

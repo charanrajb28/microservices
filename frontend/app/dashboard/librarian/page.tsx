@@ -65,7 +65,7 @@ export default function LibrarianDashboard() {
 
   if (authLoading || !user) {
     return (
-      <div className="p-8 text-center text-xs font-semibold uppercase tracking-[0.12em] text-neutral-500">
+      <div className="p-6 text-center text-[11px] font-semibold uppercase tracking-[0.08em] text-neutral-500">
         Loading dashboard...
       </div>
     );
@@ -152,17 +152,17 @@ export default function LibrarianDashboard() {
   return (
     <DashboardShell title="Librarian Operations" user={user} onLogout={logout}>
       {message && (
-        <div className="mb-5 border border-black border-l-4 bg-neutral-50 px-4 py-3 text-sm font-medium text-black">
+        <div className="mb-4 border border-[#0070f3] border-l-4 bg-white px-3 py-2 text-xs font-medium text-black">
           {message}
         </div>
       )}
       {error && (
-        <div className="mb-5 border border-black bg-black px-4 py-3 text-sm font-medium text-white">
+        <div className="mb-4 border border-black bg-black px-3 py-2 text-xs font-medium text-white">
           {error}
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <StatCard label="Total Books" value={bookStats.totalBooks} />
         <StatCard
           label="Physical Copies"
@@ -179,25 +179,25 @@ export default function LibrarianDashboard() {
       </div>
 
       {/* Issue, Return & Add Book */}
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <Card className="p-6">
-          <h2 className="border-b border-black pb-3 text-sm font-bold uppercase tracking-[0.1em] text-black">
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        <Card className="p-4">
+          <h2 className="border-b border-[#eaeaea] pb-2.5 text-xs font-bold uppercase tracking-[0.06em] text-black">
             Issue Book
           </h2>
-          <form onSubmit={handleIssue} className="mt-4 space-y-3">
+          <form onSubmit={handleIssue} className="mt-3 space-y-2.5">
             <input
               required
               placeholder="Student USN / Employee ID"
               value={issueForm.usn}
               onChange={(e) => setIssueForm({ ...issueForm, usn: e.target.value })}
-              className="w-full rounded-none border border-neutral-400 bg-white px-3 py-2 text-sm text-black placeholder:text-neutral-400 focus:border-black"
+              className="w-full rounded-none border border-[#eaeaea] bg-white px-2.5 py-1.5 text-xs text-black placeholder:text-neutral-400 focus:border-[#0070f3]"
             />
             <input
               required
               placeholder="Accession Number (e.g. ACC-2026-001001)"
               value={issueForm.accessionNumber}
               onChange={(e) => setIssueForm({ ...issueForm, accessionNumber: e.target.value })}
-              className="w-full rounded-none border border-neutral-400 bg-white px-3 py-2 text-sm text-black placeholder:text-neutral-400 focus:border-black"
+              className="w-full rounded-none border border-[#eaeaea] bg-white px-2.5 py-1.5 text-xs text-black placeholder:text-neutral-400 focus:border-[#0070f3]"
             />
             <Button type="submit" className="w-full">
               Issue Copy
@@ -205,17 +205,17 @@ export default function LibrarianDashboard() {
           </form>
         </Card>
 
-        <Card className="p-6">
-          <h2 className="border-b border-black pb-3 text-sm font-bold uppercase tracking-[0.1em] text-black">
+        <Card className="p-4">
+          <h2 className="border-b border-[#eaeaea] pb-2.5 text-xs font-bold uppercase tracking-[0.06em] text-black">
             Return Book
           </h2>
-          <form onSubmit={handleReturn} className="mt-4 space-y-3">
+          <form onSubmit={handleReturn} className="mt-3 space-y-2.5">
             <input
               required
               placeholder="Accession Number"
               value={returnAccession}
               onChange={(e) => setReturnAccession(e.target.value)}
-              className="w-full rounded-none border border-neutral-400 bg-white px-3 py-2 text-sm text-black placeholder:text-neutral-400 focus:border-black"
+              className="w-full rounded-none border border-[#eaeaea] bg-white px-2.5 py-1.5 text-xs text-black placeholder:text-neutral-400 focus:border-[#0070f3]"
             />
             <Button type="submit" variant="secondary" className="w-full">
               Process Return
@@ -223,17 +223,17 @@ export default function LibrarianDashboard() {
           </form>
         </Card>
 
-        <Card className="p-6">
-          <h2 className="border-b border-black pb-3 text-sm font-bold uppercase tracking-[0.1em] text-black">
+        <Card className="p-4">
+          <h2 className="border-b border-[#eaeaea] pb-2.5 text-xs font-bold uppercase tracking-[0.06em] text-black">
             Add Book
           </h2>
-          <form onSubmit={handleAddBook} className="mt-4 space-y-2.5">
+          <form onSubmit={handleAddBook} className="mt-3 space-y-2">
             <input
               required
               placeholder="Book Title"
               value={newBook.title}
               onChange={(e) => setNewBook({ ...newBook, title: e.target.value })}
-              className="w-full rounded-none border border-neutral-400 bg-white px-3 py-2 text-sm text-black placeholder:text-neutral-400 focus:border-black"
+              className="w-full rounded-none border border-[#eaeaea] bg-white px-2.5 py-1.5 text-xs text-black placeholder:text-neutral-400 focus:border-[#0070f3]"
             />
             <div className="grid grid-cols-2 gap-2">
               <input
@@ -241,7 +241,7 @@ export default function LibrarianDashboard() {
                 placeholder="ISBN"
                 value={newBook.isbn}
                 onChange={(e) => setNewBook({ ...newBook, isbn: e.target.value })}
-                className="rounded-none border border-neutral-400 bg-white px-3 py-2 text-sm text-black placeholder:text-neutral-400 focus:border-black"
+                className="rounded-none border border-[#eaeaea] bg-white px-2.5 py-1.5 text-xs text-black placeholder:text-neutral-400 focus:border-[#0070f3]"
               />
               <input
                 type="number"
@@ -249,7 +249,7 @@ export default function LibrarianDashboard() {
                 placeholder="Copies"
                 value={newBook.initialCopies}
                 onChange={(e) => setNewBook({ ...newBook, initialCopies: e.target.value })}
-                className="rounded-none border border-neutral-400 bg-white px-3 py-2 text-sm text-black placeholder:text-neutral-400 focus:border-black"
+                className="rounded-none border border-[#eaeaea] bg-white px-2.5 py-1.5 text-xs text-black placeholder:text-neutral-400 focus:border-[#0070f3]"
               />
             </div>
             <input
@@ -257,9 +257,9 @@ export default function LibrarianDashboard() {
               placeholder="Authors (comma-separated)"
               value={newBook.authorNames}
               onChange={(e) => setNewBook({ ...newBook, authorNames: e.target.value })}
-              className="w-full rounded-none border border-neutral-400 bg-white px-3 py-2 text-sm text-black placeholder:text-neutral-400 focus:border-black"
+              className="w-full rounded-none border border-[#eaeaea] bg-white px-2.5 py-1.5 text-xs text-black placeholder:text-neutral-400 focus:border-[#0070f3]"
             />
-            <Button type="submit" className="w-full">
+            <Button type="submit" variant="accent" className="w-full">
               Add to Catalog
             </Button>
           </form>
@@ -267,15 +267,15 @@ export default function LibrarianDashboard() {
       </div>
 
       {/* Borrowing, Reservations & Fines */}
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <Card className="p-6">
-          <h2 className="border-b border-black pb-3 text-sm font-bold uppercase tracking-[0.1em] text-black">
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        <Card className="p-4">
+          <h2 className="border-b border-[#eaeaea] pb-2.5 text-xs font-bold uppercase tracking-[0.06em] text-black">
             Recent Borrowings
           </h2>
-          <div className="mt-4 space-y-2.5">
+          <div className="mt-3 space-y-2">
             {borrowings.map((b) => (
-              <div key={String(b.id)} className="rounded-none border border-neutral-300 p-3 text-xs">
-                <div className="flex items-center justify-between font-semibold text-black">
+              <div key={String(b.id)} className="rounded-none border border-[#eaeaea] p-2.5 text-[11px]">
+                <div className="flex items-center justify-between font-semibold tracking-[-0.01em] text-black">
                   <span>{String(b.bookTitle || b.accessionNumber)}</span>
                   <Badge tone={b.status === 'OVERDUE' ? 'red' : b.status === 'RETURNED' ? 'slate' : 'blue'}>
                     {String(b.status)}
@@ -289,14 +289,14 @@ export default function LibrarianDashboard() {
           </div>
         </Card>
 
-        <Card className="p-6">
-          <h2 className="border-b border-black pb-3 text-sm font-bold uppercase tracking-[0.1em] text-black">
+        <Card className="p-4">
+          <h2 className="border-b border-[#eaeaea] pb-2.5 text-xs font-bold uppercase tracking-[0.06em] text-black">
             Reservations Queue
           </h2>
-          <div className="mt-4 space-y-2.5">
+          <div className="mt-3 space-y-2">
             {reservations.map((r) => (
-              <div key={String(r.id)} className="rounded-none border border-neutral-300 p-3 text-xs">
-                <div className="flex items-center justify-between font-semibold text-black">
+              <div key={String(r.id)} className="rounded-none border border-[#eaeaea] p-2.5 text-[11px]">
+                <div className="flex items-center justify-between font-semibold tracking-[-0.01em] text-black">
                   <span>{String(r.bookTitle || 'Book')}</span>
                   <Badge tone={r.status === 'READY' ? 'green' : 'amber'}>{String(r.status)}</Badge>
                 </div>
@@ -308,15 +308,15 @@ export default function LibrarianDashboard() {
           </div>
         </Card>
 
-        <Card className="p-6">
-          <h2 className="border-b border-black pb-3 text-sm font-bold uppercase tracking-[0.1em] text-black">
+        <Card className="p-4">
+          <h2 className="border-b border-[#eaeaea] pb-2.5 text-xs font-bold uppercase tracking-[0.06em] text-black">
             Fines Management
           </h2>
-          <div className="mt-4 space-y-2.5">
+          <div className="mt-3 space-y-2">
             {fines.map((f) => (
               <div
                 key={String(f.id)}
-                className="flex items-center justify-between rounded-none border border-neutral-300 p-3 text-xs"
+                className="flex items-center justify-between rounded-none border border-[#eaeaea] p-2.5 text-[11px]"
               >
                 <div>
                   <p className="font-semibold text-black tabular-nums">

@@ -6,6 +6,7 @@
   body {
     background-color: #ffffff;
     color: #000000;
+    letter-spacing: -0.015em;
   }
 
   input,
@@ -18,6 +19,6 @@
   select:focus,
   textarea:focus {
     outline: none;
-    border-color: #000000;
+    border-color: #0070f3;
   }
 }
