@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiRequest, AuthUser, setStoredAuth } from '@/lib/api';
-import { Button, Card } from '@/components/ui';
+import { Button } from '@/components/ui';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -39,63 +39,57 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#fafafa] px-4">
-      <Card className="w-full max-w-sm border-black p-6">
-        <div className="flex items-center gap-2.5 border-b border-[#eaeaea] pb-4">
-          <div className="flex h-8 w-8 items-center justify-center border border-black bg-black text-[10px] font-extrabold tracking-tight text-white">
-            CL<span className="text-[#0070f3]">.</span>
-          </div>
-          <div>
-            <h1 className="text-lg font-extrabold tracking-[-0.03em] text-black">Sign In</h1>
-            <p className="text-[10px] font-medium tracking-[0.02em] text-neutral-500">
-              College Library Management Platform
-            </p>
-          </div>
-        </div>
+    <div className="flex min-h-screen flex-col justify-center bg-white px-6 py-12 text-[#111111]">
+      <div className="mx-auto w-full max-w-md">
+        <span className="font-display text-3xl uppercase leading-none tracking-tight text-[#111111]">
+          CAMPUSLIB
+        </span>
+        <h1 className="mt-6 text-[32px] font-medium leading-[1.2] text-[#111111]">
+          Enter your email to sign in.
+        </h1>
+        <p className="mt-2 text-sm font-medium text-[#707072]">
+          College Library Management Platform
+        </p>
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
+        <form onSubmit={handleSubmit} className="mt-8 space-y-5">
           {error && (
-            <div className="border border-black bg-black px-3 py-2 text-xs font-medium text-white">
+            <div className="border-l-2 border-[#d30005] bg-[#f5f5f5] px-4 py-3 text-sm font-medium text-[#d30005]">
               {error}
             </div>
           )}
 
           <div>
-            <label className="block text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-600">
-              Email
-            </label>
+            <label className="block text-sm font-medium text-[#39393b]">Email</label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="student@college.edu"
-              className="mt-1 w-full rounded-none border border-[#eaeaea] bg-white px-2.5 py-1.5 text-xs text-black placeholder:text-neutral-400 focus:border-[#0070f3]"
+              className="mt-2 w-full rounded-[24px] bg-[#f5f5f5] px-4 py-3 text-base text-[#111111] placeholder:text-[#707072] focus:bg-white focus:ring-1 focus:ring-[#111111]"
             />
           </div>
 
           <div>
-            <label className="block text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-600">
-              Password
-            </label>
+            <label className="block text-sm font-medium text-[#39393b]">Password</label>
             <input
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 w-full rounded-none border border-[#eaeaea] bg-white px-2.5 py-1.5 text-xs text-black focus:border-[#0070f3]"
+              className="mt-2 w-full rounded-[24px] bg-[#f5f5f5] px-4 py-3 text-base text-[#111111] focus:bg-white focus:ring-1 focus:ring-[#111111]"
             />
           </div>
 
-          <Button type="submit" disabled={loading} className="w-full py-2">
+          <Button type="submit" disabled={loading} className="h-12 w-full text-base">
             {loading ? 'Signing in...' : 'Sign In'}
           </Button>
         </form>
 
-        <p className="mt-4 border-t border-[#eaeaea] pt-3 text-center text-[11px] tracking-[-0.01em] text-neutral-500">
+        <p className="mt-8 border-t border-[#cacacb] pt-5 text-sm font-medium text-[#707072]">
           Accounts are provisioned by your library administrator.
         </p>
-      </Card>
+      </div>
     </div>
   );
 }

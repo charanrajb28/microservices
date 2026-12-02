@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { DashboardShell } from '@/components/DashboardShell';
-import { Badge, Button, Card, StatCard } from '@/components/ui';
+import { Badge, Button, StatCard } from '@/components/ui';
 
 interface BookItem {
   id: string;
@@ -79,7 +79,7 @@ export default function StudentDashboard() {
 
   if (authLoading || !user) {
     return (
-      <div className="p-6 text-center text-[11px] font-semibold uppercase tracking-[0.08em] text-neutral-500">
+      <div className="p-10 text-center text-sm font-medium text-[#707072]">
         Loading dashboard...
       </div>
     );
@@ -149,70 +149,86 @@ export default function StudentDashboard() {
   return (
     <DashboardShell title="Student & Faculty Portal" user={user} onLogout={logout}>
       {message && (
-        <div className="mb-4 border border-[#0070f3] border-l-4 bg-white px-3 py-2 text-xs font-medium text-black">
+        <div className="mb-6 border-l-2 border-[#007d48] bg-[#f5f5f5] px-4 py-3 text-sm font-medium text-[#007d48]">
           {message}
         </div>
       )}
       {error && (
-        <div className="mb-4 border border-black bg-black px-3 py-2 text-xs font-medium text-white">
+        <div className="mb-6 border-l-2 border-[#d30005] bg-[#f5f5f5] px-4 py-3 text-sm font-medium text-[#d30005]">
           {error}
         </div>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <StatCard label="Currently Borrowed" value={activeBorrowings.length} />
-        <StatCard label="Active Reservations" value={activeReservations.length} />
-        <StatCard
-          label="Outstanding Fines"
-          value={`INR ${totalPendingAmount.toFixed(2)}`}
-          subtext={`${pendingFines.length} pending`}
-        />
+      {/* Campaign-style summary header */}
+      <div className="mb-8 flex flex-col justify-between gap-4 border-b border-[#cacacb] pb-6 sm:flex-row sm:items-end">
+        <div>
+          <p className="text-xs font-medium text-[#707072]">Member Overview</p>
+          <h2 className="mt-1 font-display text-5xl uppercase leading-[0.9] text-[#111111]">
+            YOUR LIBRARY
+          </h2>
+        </div>
+        <div className="grid grid-cols-3 gap-2 sm:w-[460px]">
+          <StatCard label="Borrowed" value={activeBorrowings.length} />
+          <StatCard label="Reserved" value={activeReservations.length} />
+          <StatCard
+            label="Fines"
+            value={`INR ${totalPendingAmount.toFixed(0)}`}
+            subtext={`${pendingFines.length} pending`}
+          />
+        </div>
       </div>
 
       {/* Catalog Search */}
-      <Card className="mt-4 p-4">
-        <div className="flex flex-col justify-between gap-2.5 border-b border-[#eaeaea] pb-3 sm:flex-row sm:items-center">
-          <h2 className="text-xs font-bold uppercase tracking-[0.06em] text-black">
+      <section>
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <h2 className="text-[32px] font-medium leading-[1.2] text-[#111111]">
             Search &amp; Discover Books
           </h2>
-          <div className="flex gap-1.5">
+          <div className="flex gap-2">
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search title, author, ISBN..."
-              className="w-56 rounded-none border border-[#eaeaea] bg-white px-2.5 py-1.5 text-xs text-black placeholder:text-neutral-400 focus:border-[#0070f3]"
+              className="h-10 w-64 rounded-[24px] bg-[#f5f5f5] px-4 text-sm text-[#111111] placeholder:text-[#707072] focus:bg-white focus:ring-1 focus:ring-[#111111]"
             />
-            <Button variant="secondary" onClick={loadData}>
+            <Button variant="primary" onClick={loadData} className="h-10 px-6">
               Search
             </Button>
           </div>
         </div>
 
-        <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           {books.map((book) => (
-            <div
-              key={book.id}
-              className="flex flex-col justify-between rounded-none border border-[#eaeaea] bg-white p-3.5 transition-colors hover:border-black"
-            >
+            <div key={book.id} className="flex flex-col justify-between rounded-none bg-white pb-4">
               <div>
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-sm font-bold leading-snug tracking-[-0.02em] text-black">
+                {/* Nike soft-cloud product stage */}
+                <div className="flex aspect-[16/9] flex-col justify-between bg-[#f5f5f5] p-5">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-xs font-medium text-[#707072]">
+                      {book.categoryName || 'General Collection'}
+                    </span>
+                    <Badge tone={book.availableCopies > 0 ? 'green' : 'red'}>
+                      {book.availableCopies}/{book.totalCopies} avail
+                    </Badge>
+                  </div>
+                  <p className="font-display text-3xl uppercase leading-[0.95] text-[#111111]">
+                    {book.title}
+                  </p>
+                </div>
+
+                {/* Metadata below stage */}
+                <div className="mt-3 space-y-1">
+                  <h3 className="text-base font-medium leading-normal text-[#111111]">
                     {book.title}
                   </h3>
-                  <Badge tone={book.availableCopies > 0 ? 'green' : 'amber'}>
-                    {book.availableCopies}/{book.totalCopies} avail
-                  </Badge>
-                </div>
-                <p className="mt-1 text-[11px] tracking-[-0.01em] text-neutral-500">
-                  {book.authors.map((a) => a.name).join(', ') || 'Unknown Author'} • ISBN {book.isbn}
-                </p>
-                {book.categoryName && (
-                  <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.04em] text-[#0070f3]">
-                    {book.categoryName}
+                  <p className="text-sm font-medium text-[#707072]">
+                    {book.authors.map((a) => a.name).join(', ') || 'Unknown Author'}
                   </p>
-                )}
+                  <p className="text-xs font-medium text-[#707072]">ISBN {book.isbn}</p>
+                </div>
               </div>
-              <div className="mt-3">
+
+              <div className="mt-4">
                 <Button
                   variant="secondary"
                   className="w-full"
@@ -224,34 +240,31 @@ export default function StudentDashboard() {
             </div>
           ))}
           {books.length === 0 && (
-            <p className="col-span-full text-xs text-neutral-500">
+            <p className="col-span-full text-base text-[#707072]">
               No books found matching your query.
             </p>
           )}
         </div>
-      </Card>
+      </section>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        {/* Current Borrowings & History */}
-        <Card className="p-4">
-          <h2 className="border-b border-[#eaeaea] pb-2.5 text-xs font-bold uppercase tracking-[0.06em] text-black">
+      {/* Circulation & Account Sections */}
+      <div className="mt-12 grid gap-10 lg:grid-cols-2">
+        <section>
+          <h2 className="text-2xl font-medium leading-[1.2] text-[#111111]">
             Borrowing &amp; Due Dates
           </h2>
-          <div className="mt-3 space-y-2">
+          <div className="mt-4 divide-y divide-[#cacacb] border-y border-[#cacacb]">
             {borrowings.map((b) => (
-              <div
-                key={b.id}
-                className="flex items-center justify-between rounded-none border border-[#eaeaea] p-2.5"
-              >
+              <div key={b.id} className="flex items-center justify-between py-5">
                 <div>
-                  <p className="text-xs font-semibold tracking-[-0.015em] text-black">
+                  <p className="text-base font-medium text-[#111111]">
                     {b.bookTitle || b.accessionNumber}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-neutral-500">
+                  <p className="mt-0.5 text-sm font-medium text-[#707072]">
                     {b.accessionNumber} • Due {new Date(b.dueDate).toLocaleDateString()}
                   </p>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   <Badge
                     tone={
                       b.status === 'RETURNED'
@@ -264,7 +277,7 @@ export default function StudentDashboard() {
                     {b.status}
                   </Badge>
                   {b.status === 'ACTIVE' && (
-                    <Button variant="secondary" onClick={() => handleRenew(b.id)}>
+                    <Button variant="secondary" onClick={() => handleRenew(b.id)} className="px-4 py-2 text-xs">
                       Renew
                     </Button>
                   )}
@@ -272,33 +285,29 @@ export default function StudentDashboard() {
               </div>
             ))}
             {borrowings.length === 0 && (
-              <p className="text-xs text-neutral-500">No borrowing records yet.</p>
+              <p className="py-6 text-sm text-[#707072]">No borrowing records yet.</p>
             )}
           </div>
-        </Card>
+        </section>
 
-        {/* Reservations & Fines */}
-        <div className="space-y-4">
-          <Card className="p-4">
-            <h2 className="border-b border-[#eaeaea] pb-2.5 text-xs font-bold uppercase tracking-[0.06em] text-black">
+        <div className="space-y-10">
+          <section>
+            <h2 className="text-2xl font-medium leading-[1.2] text-[#111111]">
               My Reservations
             </h2>
-            <div className="mt-3 space-y-2">
+            <div className="mt-4 divide-y divide-[#cacacb] border-y border-[#cacacb]">
               {reservations.map((r) => (
-                <div
-                  key={r.id}
-                  className="flex items-center justify-between rounded-none border border-[#eaeaea] p-2.5"
-                >
+                <div key={r.id} className="flex items-center justify-between py-5">
                   <div>
-                    <p className="text-xs font-semibold tracking-[-0.015em] text-black">
-                      {r.bookTitle || 'Book'}
+                    <p className="text-base font-medium text-[#111111]">{r.bookTitle || 'Book'}</p>
+                    <p className="mt-0.5 text-sm font-medium text-[#707072]">
+                      Queue #{r.queuePosition}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-neutral-500">Queue #{r.queuePosition}</p>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2">
                     <Badge tone={r.status === 'READY' ? 'green' : 'amber'}>{r.status}</Badge>
                     {(r.status === 'QUEUED' || r.status === 'READY') && (
-                      <Button variant="ghost" onClick={() => handleCancelReservation(r.id)}>
+                      <Button variant="ghost" onClick={() => handleCancelReservation(r.id)} className="px-4 py-2 text-xs">
                         Cancel
                       </Button>
                     )}
@@ -306,35 +315,32 @@ export default function StudentDashboard() {
                 </div>
               ))}
               {reservations.length === 0 && (
-                <p className="text-xs text-neutral-500">No reservations.</p>
+                <p className="py-6 text-sm text-[#707072]">No reservations.</p>
               )}
             </div>
-          </Card>
+          </section>
 
-          <Card className="p-4">
-            <h2 className="border-b border-[#eaeaea] pb-2.5 text-xs font-bold uppercase tracking-[0.06em] text-black">
+          <section>
+            <h2 className="text-2xl font-medium leading-[1.2] text-[#111111]">
               Outstanding Fines
             </h2>
-            <div className="mt-3 space-y-2">
+            <div className="mt-4 divide-y divide-[#cacacb] border-y border-[#cacacb]">
               {fines.map((f) => (
-                <div
-                  key={f.id}
-                  className="flex items-center justify-between rounded-none border border-[#eaeaea] p-2.5"
-                >
+                <div key={f.id} className="flex items-center justify-between py-5">
                   <div>
-                    <p className="text-xs font-semibold tracking-[-0.015em] text-black">
+                    <p className="text-base font-medium text-[#111111]">
                       {f.bookTitle || 'Overdue Fine'} ({f.overdueDays}d)
                     </p>
-                    <p className="mt-0.5 text-[11px] text-neutral-500 tabular-nums">
+                    <p className="mt-0.5 text-sm font-medium text-[#d30005] tabular-nums">
                       {f.currency} {f.amount.toFixed(2)}
                     </p>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2">
                     <Badge tone={f.status === 'PAID' ? 'green' : f.status === 'WAIVED' ? 'slate' : 'red'}>
                       {f.status}
                     </Badge>
                     {f.status === 'PENDING' && (
-                      <Button variant="accent" onClick={() => handlePayFine(f.id)}>
+                      <Button onClick={() => handlePayFine(f.id)} className="px-4 py-2 text-xs">
                         Pay
                       </Button>
                     )}
@@ -342,53 +348,37 @@ export default function StudentDashboard() {
                 </div>
               ))}
               {fines.length === 0 && (
-                <p className="text-xs text-neutral-500">No fines recorded.</p>
+                <p className="py-6 text-sm text-[#707072]">No fines recorded.</p>
               )}
             </div>
-          </Card>
+          </section>
         </div>
       </div>
 
-      {/* Profile */}
-      <div className="mt-4">
-        <Card className="p-4">
-          <h2 className="border-b border-[#eaeaea] pb-2.5 text-xs font-bold uppercase tracking-[0.06em] text-black">
-            Member Profile
-          </h2>
-          <dl className="mt-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
-            <div>
-              <dt className="text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-500">
-                Full Name
-              </dt>
-              <dd className="mt-0.5 font-semibold tracking-[-0.01em] text-black">
-                {user.fullName}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-500">
-                College ID / USN
-              </dt>
-              <dd className="mt-0.5 font-semibold tracking-[-0.01em] text-black">
-                {user.usnOrEmployeeId || '—'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-500">
-                Email
-              </dt>
-              <dd className="mt-0.5 font-semibold tracking-[-0.01em] text-black">{user.email}</dd>
-            </div>
-            <div>
-              <dt className="text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-500">
-                Department
-              </dt>
-              <dd className="mt-0.5 font-semibold tracking-[-0.01em] text-black">
-                {user.department || '—'}
-              </dd>
-            </div>
-          </dl>
-        </Card>
-      </div>
+      {/* Member Profile */}
+      <section className="mt-12 rounded-none bg-[#f5f5f5] p-8">
+        <h2 className="text-2xl font-medium leading-[1.2] text-[#111111]">Member Profile</h2>
+        <dl className="mt-5 grid grid-cols-2 gap-6 sm:grid-cols-4">
+          <div>
+            <dt className="text-xs font-medium text-[#707072]">Full Name</dt>
+            <dd className="mt-1 text-base font-medium text-[#111111]">{user.fullName}</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium text-[#707072]">College ID / USN</dt>
+            <dd className="mt-1 text-base font-medium text-[#111111]">
+              {user.usnOrEmployeeId || '—'}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium text-[#707072]">Email</dt>
+            <dd className="mt-1 text-base font-medium text-[#111111]">{user.email}</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium text-[#707072]">Department</dt>
+            <dd className="mt-1 text-base font-medium text-[#111111]">{user.department || '—'}</dd>
+          </div>
+        </dl>
+      </section>
     </DashboardShell>
   );
 }

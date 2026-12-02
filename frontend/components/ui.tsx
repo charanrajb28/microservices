@@ -8,7 +8,7 @@ export function Card({
   className?: string;
 }) {
   return (
-    <div className={`rounded-none border border-[#eaeaea] bg-white ${className}`}>
+    <div className={`rounded-none border border-[#e5e5e5] bg-white ${className}`}>
       {children}
     </div>
   );
@@ -20,20 +20,19 @@ export function Button({
   className = '',
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'secondary' | 'accent' | 'danger' | 'ghost';
+  variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
 }) {
   const styles = {
-    primary: 'bg-black text-white border border-black hover:bg-neutral-800 disabled:bg-neutral-300 disabled:border-neutral-300',
-    secondary: 'bg-white text-black border border-[#eaeaea] hover:border-black hover:bg-[#fafafa] disabled:text-neutral-400',
-    accent: 'bg-[#0070f3] text-white border border-[#0070f3] hover:bg-[#0060df] disabled:opacity-50',
-    danger: 'bg-black text-white border border-black hover:bg-neutral-800 disabled:bg-neutral-300',
-    ghost: 'bg-transparent text-neutral-600 border border-transparent hover:text-black hover:border-[#eaeaea]',
+    primary: 'bg-[#111111] text-white hover:bg-[#39393b] disabled:bg-[#cacacb]',
+    secondary: 'bg-[#f5f5f5] text-[#111111] hover:bg-[#e5e5e5] disabled:text-[#9e9ea0]',
+    danger: 'bg-[#d30005] text-white hover:bg-[#780700] disabled:bg-[#cacacb]',
+    ghost: 'bg-transparent text-[#111111] hover:bg-[#f5f5f5]',
   };
 
   return (
     <button
       {...props}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-none px-3 py-1.5 text-[11px] font-semibold tracking-[-0.01em] transition-colors disabled:cursor-not-allowed ${styles[variant]} ${className}`}
+      className={`inline-flex items-center justify-center rounded-full px-5 py-2.5 text-sm font-medium leading-none transition-colors disabled:cursor-not-allowed ${styles[variant]} ${className}`}
     >
       {children}
     </button>
@@ -48,16 +47,16 @@ export function Badge({
   tone?: 'slate' | 'green' | 'amber' | 'red' | 'blue';
 }) {
   const tones = {
-    slate: 'border-[#eaeaea] bg-[#fafafa] text-neutral-600',
-    green: 'border-[#0070f3] bg-[#0070f3] text-white',
-    amber: 'border-black bg-white text-black',
-    red: 'border-black bg-black text-white',
-    blue: 'border-[#0070f3] bg-white text-[#0070f3]',
+    slate: 'bg-[#f5f5f5] text-[#707072]',
+    green: 'bg-[#f5f5f5] text-[#007d48]',
+    amber: 'bg-[#f5f5f5] text-[#39393b]',
+    red: 'bg-[#f5f5f5] text-[#d30005]',
+    blue: 'bg-[#111111] text-white',
   };
 
   return (
     <span
-      className={`inline-flex items-center rounded-none border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.04em] ${tones[tone]}`}
+      className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium leading-none ${tones[tone]}`}
     >
       {children}
     </span>
@@ -74,18 +73,12 @@ export function StatCard({
   subtext?: string;
 }) {
   return (
-    <Card className="p-3.5 transition-colors hover:border-black">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-500">
-        {label}
-      </p>
-      <p className="mt-1 text-2xl font-extrabold tracking-[-0.04em] text-black tabular-nums">
+    <div className="rounded-none bg-[#f5f5f5] p-5">
+      <p className="text-xs font-medium text-[#707072]">{label}</p>
+      <p className="mt-2 text-2xl font-medium leading-tight text-[#111111] tabular-nums">
         {value}
       </p>
-      {subtext && (
-        <p className="mt-1 text-[11px] font-medium tracking-[-0.01em] text-[#0070f3]">
-          {subtext}
-        </p>
-      )}
-    </Card>
+      {subtext && <p className="mt-1 text-xs font-medium text-[#707072]">{subtext}</p>}
+    </div>
   );
 }

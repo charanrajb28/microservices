@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { DashboardShell } from '@/components/DashboardShell';
-import { Button, Card, StatCard } from '@/components/ui';
+import { Button, StatCard } from '@/components/ui';
 
 const ALLOWED = ['ADMIN'];
 
@@ -69,7 +69,7 @@ export default function AdminDashboard() {
 
   if (authLoading || !user) {
     return (
-      <div className="p-6 text-center text-[11px] font-semibold uppercase tracking-[0.08em] text-neutral-500">
+      <div className="p-10 text-center text-sm font-medium text-[#707072]">
         Loading dashboard...
       </div>
     );
@@ -130,170 +130,168 @@ export default function AdminDashboard() {
   return (
     <DashboardShell title="Library Administration & Analytics" user={user} onLogout={logout}>
       {message && (
-        <div className="mb-4 border border-[#0070f3] border-l-4 bg-white px-3 py-2 text-xs font-medium text-black">
+        <div className="mb-6 border-l-2 border-[#007d48] bg-[#f5f5f5] px-4 py-3 text-sm font-medium text-[#007d48]">
           {message}
         </div>
       )}
       {error && (
-        <div className="mb-4 border border-black bg-black px-3 py-2 text-xs font-medium text-white">
+        <div className="mb-6 border-l-2 border-[#d30005] bg-[#f5f5f5] px-4 py-3 text-sm font-medium text-[#d30005]">
           {error}
         </div>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Registered Users" value={userStats.totalUsers} />
-        <StatCard
-          label="Books & Copies"
-          value={`${bookStats.totalBooks} / ${bookStats.totalCopies}`}
-        />
-        <StatCard label="Active Borrowings" value={borrowStats.activeBorrowings} />
-        <StatCard
-          label="Fines Collected"
-          value={`${finePolicy.currency} ${fineReports.totalCollectedAmount.toFixed(2)}`}
-          subtext={`Pending: ${fineReports.totalPendingAmount.toFixed(2)}`}
-        />
+      <div className="mb-8 border-b border-[#cacacb] pb-6">
+        <p className="text-xs font-medium text-[#707072]">System Control</p>
+        <h2 className="mt-1 font-display text-5xl uppercase leading-[0.9] text-[#111111]">
+          ADMINISTRATION
+        </h2>
+        <div className="mt-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard label="Registered Users" value={userStats.totalUsers} />
+          <StatCard
+            label="Books & Copies"
+            value={`${bookStats.totalBooks} / ${bookStats.totalCopies}`}
+          />
+          <StatCard label="Active Borrowings" value={borrowStats.activeBorrowings} />
+          <StatCard
+            label="Fines Collected"
+            value={`${finePolicy.currency} ${fineReports.totalCollectedAmount.toFixed(2)}`}
+            subtext={`Pending: ${fineReports.totalPendingAmount.toFixed(2)}`}
+          />
+        </div>
       </div>
 
       {/* Analytics */}
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <Card className="p-4">
-          <h2 className="border-b border-[#eaeaea] pb-2.5 text-xs font-bold uppercase tracking-[0.06em] text-black">
+      <div className="grid gap-8 lg:grid-cols-3">
+        <section>
+          <h2 className="text-2xl font-medium leading-[1.2] text-[#111111]">
             Department-Wise Borrowing
           </h2>
-          <div className="mt-3 space-y-2">
+          <div className="mt-4 divide-y divide-[#cacacb] border-y border-[#cacacb]">
             {borrowStats.departmentStats.map((d) => (
-              <div key={d.department} className="flex justify-between text-xs">
-                <span className="text-neutral-600">{d.department}</span>
-                <span className="font-bold text-black tabular-nums">{d.count}</span>
+              <div key={d.department} className="flex justify-between py-4 text-sm">
+                <span className="font-medium text-[#707072]">{d.department}</span>
+                <span className="font-medium text-[#111111] tabular-nums">{d.count}</span>
               </div>
             ))}
             {borrowStats.departmentStats.length === 0 && (
-              <p className="text-xs text-neutral-500">No circulation data yet.</p>
+              <p className="py-5 text-sm text-[#707072]">No circulation data yet.</p>
             )}
           </div>
-        </Card>
+        </section>
 
-        <Card className="p-4">
-          <h2 className="border-b border-[#eaeaea] pb-2.5 text-xs font-bold uppercase tracking-[0.06em] text-black">
+        <section>
+          <h2 className="text-2xl font-medium leading-[1.2] text-[#111111]">
             Most Borrowed Books
           </h2>
-          <div className="mt-3 space-y-2">
+          <div className="mt-4 divide-y divide-[#cacacb] border-y border-[#cacacb]">
             {borrowStats.mostBorrowedBooks.map((b) => (
-              <div key={b.bookId} className="flex justify-between text-xs">
-                <span className="truncate pr-2 text-neutral-600">{b.title}</span>
-                <span className="font-bold text-black tabular-nums">{b.borrowCount}</span>
+              <div key={b.bookId} className="flex justify-between py-4 text-sm">
+                <span className="truncate pr-2 font-medium text-[#707072]">{b.title}</span>
+                <span className="font-medium text-[#111111] tabular-nums">{b.borrowCount}</span>
               </div>
             ))}
             {borrowStats.mostBorrowedBooks.length === 0 && (
-              <p className="text-xs text-neutral-500">No circulation data yet.</p>
+              <p className="py-5 text-sm text-[#707072]">No circulation data yet.</p>
             )}
           </div>
-        </Card>
+        </section>
 
-        <Card className="p-4">
-          <h2 className="border-b border-[#eaeaea] pb-2.5 text-xs font-bold uppercase tracking-[0.06em] text-black">
+        <section>
+          <h2 className="text-2xl font-medium leading-[1.2] text-[#111111]">
             Monthly Circulation
           </h2>
-          <div className="mt-3 space-y-2">
+          <div className="mt-4 divide-y divide-[#cacacb] border-y border-[#cacacb]">
             {borrowStats.monthlyCirculation.map((m) => (
-              <div key={m.month} className="flex justify-between text-xs">
-                <span className="text-neutral-600">{m.month}</span>
-                <span className="font-bold text-black tabular-nums">
+              <div key={m.month} className="flex justify-between py-4 text-sm">
+                <span className="font-medium text-[#707072]">{m.month}</span>
+                <span className="font-medium text-[#111111] tabular-nums">
                   {m.issuedCount} out / {m.returnedCount} in
                 </span>
               </div>
             ))}
             {borrowStats.monthlyCirculation.length === 0 && (
-              <p className="text-xs text-neutral-500">No monthly data yet.</p>
+              <p className="py-5 text-sm text-[#707072]">No monthly data yet.</p>
             )}
           </div>
-        </Card>
+        </section>
       </div>
 
       {/* Policy & User Management */}
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <Card className="p-4">
-          <h2 className="border-b border-[#eaeaea] pb-2.5 text-xs font-bold uppercase tracking-[0.06em] text-black">
+      <div className="mt-12 grid gap-6 lg:grid-cols-2">
+        <section className="rounded-none border border-[#e5e5e5] bg-white p-6">
+          <h2 className="text-2xl font-medium leading-[1.2] text-[#111111]">
             Configurable Fine Rules
           </h2>
-          <form onSubmit={handleSaveFinePolicy} className="mt-3 grid grid-cols-2 gap-2.5">
+          <form onSubmit={handleSaveFinePolicy} className="mt-5 grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-600">
-                Daily Rate
-              </label>
+              <label className="block text-xs font-medium text-[#707072]">Daily Rate</label>
               <input
                 type="number"
                 step="0.5"
                 value={finePolicy.dailyRate}
                 onChange={(e) => setFinePolicy({ ...finePolicy, dailyRate: Number(e.target.value) })}
-                className="mt-1 w-full rounded-none border border-[#eaeaea] bg-white px-2.5 py-1.5 text-xs text-black focus:border-[#0070f3]"
+                className="mt-1.5 w-full rounded-[24px] bg-[#f5f5f5] px-4 py-2.5 text-sm text-[#111111] focus:bg-white focus:ring-1 focus:ring-[#111111]"
               />
             </div>
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-600">
-                Grace Days
-              </label>
+              <label className="block text-xs font-medium text-[#707072]">Grace Days</label>
               <input
                 type="number"
                 value={finePolicy.graceDays}
                 onChange={(e) => setFinePolicy({ ...finePolicy, graceDays: Number(e.target.value) })}
-                className="mt-1 w-full rounded-none border border-[#eaeaea] bg-white px-2.5 py-1.5 text-xs text-black focus:border-[#0070f3]"
+                className="mt-1.5 w-full rounded-[24px] bg-[#f5f5f5] px-4 py-2.5 text-sm text-[#111111] focus:bg-white focus:ring-1 focus:ring-[#111111]"
               />
             </div>
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-600">
-                Max Fine Cap
-              </label>
+              <label className="block text-xs font-medium text-[#707072]">Max Fine Cap</label>
               <input
                 type="number"
                 value={finePolicy.maxFineCap}
                 onChange={(e) => setFinePolicy({ ...finePolicy, maxFineCap: Number(e.target.value) })}
-                className="mt-1 w-full rounded-none border border-[#eaeaea] bg-white px-2.5 py-1.5 text-xs text-black focus:border-[#0070f3]"
+                className="mt-1.5 w-full rounded-[24px] bg-[#f5f5f5] px-4 py-2.5 text-sm text-[#111111] focus:bg-white focus:ring-1 focus:ring-[#111111]"
               />
             </div>
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-600">
-                Currency
-              </label>
+              <label className="block text-xs font-medium text-[#707072]">Currency</label>
               <input
                 value={finePolicy.currency}
                 onChange={(e) => setFinePolicy({ ...finePolicy, currency: e.target.value })}
-                className="mt-1 w-full rounded-none border border-[#eaeaea] bg-white px-2.5 py-1.5 text-xs text-black focus:border-[#0070f3]"
+                className="mt-1.5 w-full rounded-[24px] bg-[#f5f5f5] px-4 py-2.5 text-sm text-[#111111] focus:bg-white focus:ring-1 focus:ring-[#111111]"
               />
             </div>
-            <div className="col-span-2 pt-1">
+            <div className="col-span-2 pt-2">
               <Button type="submit" className="w-full">
                 Save Fine Policy
               </Button>
             </div>
           </form>
-        </Card>
+        </section>
 
-        <Card className="p-4">
-          <h2 className="border-b border-[#eaeaea] pb-2.5 text-xs font-bold uppercase tracking-[0.06em] text-black">
+        <section className="rounded-none border border-[#e5e5e5] bg-white p-6">
+          <h2 className="text-2xl font-medium leading-[1.2] text-[#111111]">
             Create User Account
           </h2>
-          <form onSubmit={handleCreateStaff} className="mt-3 space-y-2.5">
+          <form onSubmit={handleCreateStaff} className="mt-5 space-y-3">
             <input
               required
               placeholder="Full Name"
               value={staffForm.fullName}
               onChange={(e) => setStaffForm({ ...staffForm, fullName: e.target.value })}
-              className="w-full rounded-none border border-[#eaeaea] bg-white px-2.5 py-1.5 text-xs text-black placeholder:text-neutral-400 focus:border-[#0070f3]"
+              className="w-full rounded-[24px] bg-[#f5f5f5] px-4 py-2.5 text-sm text-[#111111] placeholder:text-[#707072] focus:bg-white focus:ring-1 focus:ring-[#111111]"
             />
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-3">
               <input
                 required
                 type="email"
                 placeholder="Email"
                 value={staffForm.email}
                 onChange={(e) => setStaffForm({ ...staffForm, email: e.target.value })}
-                className="rounded-none border border-[#eaeaea] bg-white px-2.5 py-1.5 text-xs text-black placeholder:text-neutral-400 focus:border-[#0070f3]"
+                className="rounded-[24px] bg-[#f5f5f5] px-4 py-2.5 text-sm text-[#111111] placeholder:text-[#707072] focus:bg-white focus:ring-1 focus:ring-[#111111]"
               />
               <select
                 value={staffForm.role}
                 onChange={(e) => setStaffForm({ ...staffForm, role: e.target.value })}
-                className="rounded-none border border-[#eaeaea] bg-white px-2.5 py-1.5 text-xs text-black focus:border-[#0070f3]"
+                className="rounded-[24px] bg-[#f5f5f5] px-4 py-2.5 text-sm text-[#111111] focus:bg-white focus:ring-1 focus:ring-[#111111]"
               >
                 <option value="STUDENT">Student</option>
                 <option value="FACULTY">Faculty</option>
@@ -301,18 +299,18 @@ export default function AdminDashboard() {
                 <option value="ADMIN">Admin</option>
               </select>
             </div>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-3">
               <input
                 placeholder="USN / Employee ID (optional)"
                 value={staffForm.usnOrEmployeeId}
                 onChange={(e) => setStaffForm({ ...staffForm, usnOrEmployeeId: e.target.value })}
-                className="rounded-none border border-[#eaeaea] bg-white px-2.5 py-1.5 text-xs text-black placeholder:text-neutral-400 focus:border-[#0070f3]"
+                className="rounded-[24px] bg-[#f5f5f5] px-4 py-2.5 text-sm text-[#111111] placeholder:text-[#707072] focus:bg-white focus:ring-1 focus:ring-[#111111]"
               />
               <input
                 placeholder="Department (optional)"
                 value={staffForm.department}
                 onChange={(e) => setStaffForm({ ...staffForm, department: e.target.value })}
-                className="rounded-none border border-[#eaeaea] bg-white px-2.5 py-1.5 text-xs text-black placeholder:text-neutral-400 focus:border-[#0070f3]"
+                className="rounded-[24px] bg-[#f5f5f5] px-4 py-2.5 text-sm text-[#111111] placeholder:text-[#707072] focus:bg-white focus:ring-1 focus:ring-[#111111]"
               />
             </div>
             <input
@@ -322,13 +320,13 @@ export default function AdminDashboard() {
               placeholder="Password (min 8 chars)"
               value={staffForm.password}
               onChange={(e) => setStaffForm({ ...staffForm, password: e.target.value })}
-              className="w-full rounded-none border border-[#eaeaea] bg-white px-2.5 py-1.5 text-xs text-black placeholder:text-neutral-400 focus:border-[#0070f3]"
+              className="w-full rounded-[24px] bg-[#f5f5f5] px-4 py-2.5 text-sm text-[#111111] placeholder:text-[#707072] focus:bg-white focus:ring-1 focus:ring-[#111111]"
             />
-            <Button type="submit" variant="accent" className="w-full">
+            <Button type="submit" className="w-full">
               Create User Account
             </Button>
           </form>
-        </Card>
+        </section>
       </div>
     </DashboardShell>
   );
