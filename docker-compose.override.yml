@@ -1,5 +1,0 @@
-# Local development overrides (e.g. expose Kafka on localhost for host-run services)
-services:
-  kafka:
-    environment:
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092

@@ -4,8 +4,7 @@
   "private": true,
   "workspaces": [
     "packages/*",
-    "services/*",
-    "frontend"
+    "services/*"
   ],
   "scripts": {
     "build:packages": "npm run build -w @college-library/shared-types && npm run build -w @college-library/event-schemas && npm run build -w @college-library/logger && npm run build -w @college-library/common-utils",
