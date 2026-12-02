@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiRequest, AuthUser, setStoredAuth } from '@/lib/api';
-import { Button } from '@/components/ui';
+import { Button, Card } from '@/components/ui';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -39,57 +39,61 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-center bg-white px-6 py-12 text-[#111111]">
-      <div className="mx-auto w-full max-w-md">
-        <span className="font-display text-3xl uppercase leading-none tracking-tight text-[#111111]">
-          CAMPUSLIB
-        </span>
-        <h1 className="mt-6 text-[32px] font-medium leading-[1.2] text-[#111111]">
-          Enter your email to sign in.
+    <div className="flex min-h-screen items-center justify-center bg-[#fafafa] px-4">
+      <Card className="w-full max-w-md p-8">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#3ecf8e]" />
+          <span className="text-[16px] font-medium tracking-[-0.32px] text-[#171717]">
+            campuslib
+          </span>
+        </div>
+
+        <h1 className="mt-6 text-[28px] font-medium leading-[1.2] tracking-[-0.42px] text-[#171717]">
+          Sign in to your account
         </h1>
-        <p className="mt-2 text-sm font-medium text-[#707072]">
+        <p className="mt-1.5 text-[13px] text-[#707070]">
           College Library Management Platform
         </p>
 
-        <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           {error && (
-            <div className="border-l-2 border-[#d30005] bg-[#f5f5f5] px-4 py-3 text-sm font-medium text-[#d30005]">
+            <div className="rounded-[8px] border border-[#dfdfdf] bg-[#1c1c1c] px-3 py-2.5 text-[13px] text-white">
               {error}
             </div>
           )}
 
           <div>
-            <label className="block text-sm font-medium text-[#39393b]">Email</label>
+            <label className="block text-[13px] font-medium text-[#212121]">Email</label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="student@college.edu"
-              className="mt-2 w-full rounded-[24px] bg-[#f5f5f5] px-4 py-3 text-base text-[#111111] placeholder:text-[#707072] focus:bg-white focus:ring-1 focus:ring-[#111111]"
+              className="mt-1.5 w-full rounded-[6px] border border-[#dfdfdf] bg-white px-3 py-2 text-[16px] text-[#171717] placeholder:text-[#b2b2b2]"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-[#39393b]">Password</label>
+            <label className="block text-[13px] font-medium text-[#212121]">Password</label>
             <input
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-2 w-full rounded-[24px] bg-[#f5f5f5] px-4 py-3 text-base text-[#111111] focus:bg-white focus:ring-1 focus:ring-[#111111]"
+              className="mt-1.5 w-full rounded-[6px] border border-[#dfdfdf] bg-white px-3 py-2 text-[16px] text-[#171717]"
             />
           </div>
 
-          <Button type="submit" disabled={loading} className="h-12 w-full text-base">
+          <Button type="submit" disabled={loading} className="w-full py-2.5">
             {loading ? 'Signing in...' : 'Sign In'}
           </Button>
         </form>
 
-        <p className="mt-8 border-t border-[#cacacb] pt-5 text-sm font-medium text-[#707072]">
+        <p className="mt-6 border-t border-[#ededed] pt-4 text-center text-[13px] text-[#707070]">
           Accounts are provisioned by your library administrator.
         </p>
-      </div>
+      </Card>
     </div>
   );
 }

@@ -5,13 +5,13 @@
 @layer base {
   body {
     background-color: #ffffff;
-    color: #111111;
+    color: #171717;
   }
 
   input:focus,
   select:focus,
   textarea:focus {
     outline: none;
-    border-color: #111111;
+    border-color: #171717;
   }
 }
