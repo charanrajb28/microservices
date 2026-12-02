@@ -22,10 +22,11 @@ const createStaffSchema = z.object({
   email: z.string().email(),
   password: z.string().min(8),
   fullName: z.string().min(2).max(255),
-  role: z.enum([UserRole.LIBRARIAN, UserRole.ADMIN]),
+  role: z.enum([UserRole.STUDENT, UserRole.FACULTY, UserRole.LIBRARIAN, UserRole.ADMIN]),
   usnOrEmployeeId: z.string().max(64).optional(),
   department: z.string().max(128).optional(),
   phone: z.string().max(32).optional(),
+  semester: z.number().int().min(1).max(12).optional(),
 });
 
 const updateStatusSchema = z.object({

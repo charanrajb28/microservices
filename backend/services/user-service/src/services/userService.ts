@@ -101,10 +101,11 @@ export class UserService {
       email: string;
       password: string;
       fullName: string;
-      role: UserRole.LIBRARIAN | UserRole.ADMIN;
+      role: UserRole;
       usnOrEmployeeId?: string;
       department?: string;
       phone?: string;
+      semester?: number;
     },
     actorId: string,
     correlationId?: string
@@ -119,10 +120,11 @@ export class UserService {
       const id = await this.repo.createUser(client, {
         email: input.email,
         passwordHash,
-        usnOrEmployeeId: input.usnOrEmployeeId,
+        usnOrEmployeeId: input.usnOrEmployeeId?.trim() ? input.usnOrEmployeeId.trim().toUpperCase() : undefined,
         fullName: input.fullName,
         department: input.department,
         phone: input.phone,
+        semester: input.semester,
         role: input.role,
         isVerified: true,
       });
@@ -130,7 +132,7 @@ export class UserService {
       await this.repo.insertAuditLog(client, {
         userId: id,
         actorId,
-        action: 'STAFF_ACCOUNT_CREATED',
+        action: 'USER_ACCOUNT_CREATED_BY_ADMIN',
         metadata: { role: input.role },
         correlationId,
       });

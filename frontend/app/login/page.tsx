@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { BookOpen } from 'lucide-react';
 import { apiRequest, AuthUser, setStoredAuth } from '@/lib/api';
@@ -86,11 +85,8 @@ export default function LoginPage() {
           </Button>
         </form>
 
-        <p className="mt-5 text-center text-sm text-slate-600">
-          New student or faculty?{' '}
-          <Link href="/register" className="font-medium text-blue-600 hover:underline">
-            Create an account
-          </Link>
+        <p className="mt-5 text-center text-xs text-slate-500">
+          Accounts are provisioned by your library administrator.
         </p>
       </Card>
     </div>

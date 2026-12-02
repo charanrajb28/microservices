@@ -38,7 +38,9 @@ export default function AdminDashboard() {
     fullName: '',
     email: '',
     password: '',
-    role: 'LIBRARIAN',
+    role: 'STUDENT',
+    usnOrEmployeeId: '',
+    department: '',
   });
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -98,13 +100,27 @@ export default function AdminDashboard() {
     try {
       await apiRequest('/api/users/staff', {
         method: 'POST',
-        body: JSON.stringify(staffForm),
+        body: JSON.stringify({
+          fullName: staffForm.fullName,
+          email: staffForm.email,
+          password: staffForm.password,
+          role: staffForm.role,
+          usnOrEmployeeId: staffForm.usnOrEmployeeId || undefined,
+          department: staffForm.department || undefined,
+        }),
       });
       setMessage(`Created ${staffForm.role} account for ${staffForm.email}`);
-      setStaffForm({ fullName: '', email: '', password: '', role: 'LIBRARIAN' });
+      setStaffForm({
+        fullName: '',
+        email: '',
+        password: '',
+        role: 'STUDENT',
+        usnOrEmployeeId: '',
+        department: '',
+      });
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create staff account');
+      setError(err instanceof Error ? err.message : 'Failed to create user account');
     }
   };
 
@@ -250,7 +266,7 @@ export default function AdminDashboard() {
         <Card className="p-6">
           <div className="flex items-center gap-2">
             <Shield className="h-5 w-5 text-blue-600" />
-            <h2 className="text-base font-semibold text-slate-900">Create Librarian / Admin</h2>
+            <h2 className="text-base font-semibold text-slate-900">Create User Account</h2>
           </div>
           <form onSubmit={handleCreateStaff} className="mt-4 space-y-3">
             <input
@@ -274,9 +290,25 @@ export default function AdminDashboard() {
                 onChange={(e) => setStaffForm({ ...staffForm, role: e.target.value })}
                 className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
               >
+                <option value="STUDENT">Student</option>
+                <option value="FACULTY">Faculty</option>
                 <option value="LIBRARIAN">Librarian</option>
                 <option value="ADMIN">Admin</option>
               </select>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <input
+                placeholder="USN / Employee ID (optional)"
+                value={staffForm.usnOrEmployeeId}
+                onChange={(e) => setStaffForm({ ...staffForm, usnOrEmployeeId: e.target.value })}
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+              <input
+                placeholder="Department (optional)"
+                value={staffForm.department}
+                onChange={(e) => setStaffForm({ ...staffForm, department: e.target.value })}
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
             </div>
             <input
               required
@@ -288,7 +320,7 @@ export default function AdminDashboard() {
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
             <Button type="submit" className="w-full">
-              Create Staff Account
+              Create User Account
             </Button>
           </form>
         </Card>
