@@ -1,14 +1,6 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  BookOpen,
-  CalendarClock,
-  CreditCard,
-  History,
-  Search,
-  User,
-} from 'lucide-react';
 import { apiRequest } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { DashboardShell } from '@/components/DashboardShell';
@@ -86,7 +78,11 @@ export default function StudentDashboard() {
   }, [authLoading, user, loadData]);
 
   if (authLoading || !user) {
-    return <div className="p-8 text-center text-sm text-slate-500">Loading dashboard...</div>;
+    return (
+      <div className="p-8 text-center text-xs font-semibold uppercase tracking-[0.12em] text-neutral-500">
+        Loading dashboard...
+      </div>
+    );
   }
 
   const activeBorrowings = borrowings.filter((b) => b.status !== 'RETURNED');
@@ -153,73 +149,67 @@ export default function StudentDashboard() {
   return (
     <DashboardShell title="Student & Faculty Portal" user={user} onLogout={logout}>
       {message && (
-        <div className="mb-4 rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
+        <div className="mb-5 border border-black border-l-4 bg-neutral-50 px-4 py-3 text-sm font-medium text-black">
           {message}
         </div>
       )}
       {error && (
-        <div className="mb-4 rounded-lg bg-rose-50 px-4 py-2.5 text-sm text-rose-800">
+        <div className="mb-5 border border-black bg-black px-4 py-3 text-sm font-medium text-white">
           {error}
         </div>
       )}
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard
-          label="Currently Borrowed"
-          value={activeBorrowings.length}
-          icon={<BookOpen className="h-5 w-5" />}
-        />
-        <StatCard
-          label="Active Reservations"
-          value={activeReservations.length}
-          icon={<CalendarClock className="h-5 w-5" />}
-        />
+        <StatCard label="Currently Borrowed" value={activeBorrowings.length} />
+        <StatCard label="Active Reservations" value={activeReservations.length} />
         <StatCard
           label="Outstanding Fines"
           value={`INR ${totalPendingAmount.toFixed(2)}`}
-          icon={<CreditCard className="h-5 w-5" />}
           subtext={`${pendingFines.length} pending`}
         />
       </div>
 
       {/* Catalog Search */}
       <Card className="mt-6 p-6">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-          <h2 className="text-base font-semibold text-slate-900">Search & Discover Books</h2>
+        <div className="flex flex-col justify-between gap-3 border-b border-black pb-4 sm:flex-row sm:items-center">
+          <h2 className="text-sm font-bold uppercase tracking-[0.1em] text-black">
+            Search &amp; Discover Books
+          </h2>
           <div className="flex gap-2">
-            <div className="relative">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search title, author, ISBN..."
-                className="w-64 rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm"
-              />
-            </div>
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search title, author, ISBN..."
+              className="w-64 rounded-none border border-neutral-400 bg-white px-3 py-2 text-sm text-black placeholder:text-neutral-400 focus:border-black"
+            />
             <Button variant="secondary" onClick={loadData}>
               Search
             </Button>
           </div>
         </div>
 
-        <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {books.map((book) => (
             <div
               key={book.id}
-              className="flex flex-col justify-between rounded-lg border border-slate-200 p-4"
+              className="flex flex-col justify-between rounded-none border border-neutral-300 bg-white p-4 transition-colors hover:border-black"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-semibold text-slate-900">{book.title}</h3>
+                  <h3 className="text-base font-bold leading-snug tracking-tight text-black">
+                    {book.title}
+                  </h3>
                   <Badge tone={book.availableCopies > 0 ? 'green' : 'amber'}>
                     {book.availableCopies}/{book.totalCopies} avail
                   </Badge>
                 </div>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1.5 text-xs text-neutral-600">
                   {book.authors.map((a) => a.name).join(', ') || 'Unknown Author'} • ISBN {book.isbn}
                 </p>
                 {book.categoryName && (
-                  <p className="mt-1 text-xs text-blue-600">{book.categoryName}</p>
+                  <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-neutral-500">
+                    {book.categoryName}
+                  </p>
                 )}
               </div>
               <div className="mt-4">
@@ -234,7 +224,9 @@ export default function StudentDashboard() {
             </div>
           ))}
           {books.length === 0 && (
-            <p className="col-span-full text-sm text-slate-500">No books found matching your query.</p>
+            <p className="col-span-full text-sm text-neutral-500">
+              No books found matching your query.
+            </p>
           )}
         </div>
       </Card>
@@ -242,21 +234,20 @@ export default function StudentDashboard() {
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         {/* Current Borrowings & History */}
         <Card className="p-6">
-          <div className="flex items-center gap-2">
-            <History className="h-5 w-5 text-blue-600" />
-            <h2 className="text-base font-semibold text-slate-900">Borrowing & Due Dates</h2>
-          </div>
+          <h2 className="border-b border-black pb-3 text-sm font-bold uppercase tracking-[0.1em] text-black">
+            Borrowing &amp; Due Dates
+          </h2>
           <div className="mt-4 space-y-3">
             {borrowings.map((b) => (
               <div
                 key={b.id}
-                className="flex items-center justify-between rounded-lg border border-slate-200 p-3"
+                className="flex items-center justify-between rounded-none border border-neutral-300 p-3.5"
               >
                 <div>
-                  <p className="text-sm font-medium text-slate-900">
+                  <p className="text-sm font-semibold text-black">
                     {b.bookTitle || b.accessionNumber}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="mt-0.5 text-xs text-neutral-500">
                     {b.accessionNumber} • Due {new Date(b.dueDate).toLocaleDateString()}
                   </p>
                 </div>
@@ -281,7 +272,7 @@ export default function StudentDashboard() {
               </div>
             ))}
             {borrowings.length === 0 && (
-              <p className="text-sm text-slate-500">No borrowing records yet.</p>
+              <p className="text-sm text-neutral-500">No borrowing records yet.</p>
             )}
           </div>
         </Card>
@@ -289,16 +280,18 @@ export default function StudentDashboard() {
         {/* Reservations & Fines */}
         <div className="space-y-6">
           <Card className="p-6">
-            <h2 className="text-base font-semibold text-slate-900">My Reservations</h2>
-            <div className="mt-3 space-y-3">
+            <h2 className="border-b border-black pb-3 text-sm font-bold uppercase tracking-[0.1em] text-black">
+              My Reservations
+            </h2>
+            <div className="mt-4 space-y-3">
               {reservations.map((r) => (
                 <div
                   key={r.id}
-                  className="flex items-center justify-between rounded-lg border border-slate-200 p-3"
+                  className="flex items-center justify-between rounded-none border border-neutral-300 p-3.5"
                 >
                   <div>
-                    <p className="text-sm font-medium text-slate-900">{r.bookTitle || 'Book'}</p>
-                    <p className="text-xs text-slate-500">Queue #{r.queuePosition}</p>
+                    <p className="text-sm font-semibold text-black">{r.bookTitle || 'Book'}</p>
+                    <p className="mt-0.5 text-xs text-neutral-500">Queue #{r.queuePosition}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge tone={r.status === 'READY' ? 'green' : 'amber'}>{r.status}</Badge>
@@ -311,24 +304,26 @@ export default function StudentDashboard() {
                 </div>
               ))}
               {reservations.length === 0 && (
-                <p className="text-sm text-slate-500">No reservations.</p>
+                <p className="text-sm text-neutral-500">No reservations.</p>
               )}
             </div>
           </Card>
 
           <Card className="p-6">
-            <h2 className="text-base font-semibold text-slate-900">Outstanding Fines</h2>
-            <div className="mt-3 space-y-3">
+            <h2 className="border-b border-black pb-3 text-sm font-bold uppercase tracking-[0.1em] text-black">
+              Outstanding Fines
+            </h2>
+            <div className="mt-4 space-y-3">
               {fines.map((f) => (
                 <div
                   key={f.id}
-                  className="flex items-center justify-between rounded-lg border border-slate-200 p-3"
+                  className="flex items-center justify-between rounded-none border border-neutral-300 p-3.5"
                 >
                   <div>
-                    <p className="text-sm font-medium text-slate-900">
+                    <p className="text-sm font-semibold text-black">
                       {f.bookTitle || 'Overdue Fine'} ({f.overdueDays}d)
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="mt-0.5 text-xs text-neutral-500 tabular-nums">
                       {f.currency} {f.amount.toFixed(2)}
                     </p>
                   </div>
@@ -342,7 +337,9 @@ export default function StudentDashboard() {
                   </div>
                 </div>
               ))}
-              {fines.length === 0 && <p className="text-sm text-slate-500">No fines recorded.</p>}
+              {fines.length === 0 && (
+                <p className="text-sm text-neutral-500">No fines recorded.</p>
+              )}
             </div>
           </Card>
         </div>
@@ -351,26 +348,33 @@ export default function StudentDashboard() {
       {/* Profile */}
       <div className="mt-6">
         <Card className="p-6">
-          <div className="flex items-center gap-2">
-            <User className="h-5 w-5 text-blue-600" />
-            <h2 className="text-base font-semibold text-slate-900">Member Profile</h2>
-          </div>
-          <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+          <h2 className="border-b border-black pb-3 text-sm font-bold uppercase tracking-[0.1em] text-black">
+            Member Profile
+          </h2>
+          <dl className="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
             <div>
-              <dt className="text-xs text-slate-500">Full Name</dt>
-              <dd className="font-medium text-slate-900">{user.fullName}</dd>
+              <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-neutral-500">
+                Full Name
+              </dt>
+              <dd className="mt-1 font-semibold text-black">{user.fullName}</dd>
             </div>
             <div>
-              <dt className="text-xs text-slate-500">College ID / USN</dt>
-              <dd className="font-medium text-slate-900">{user.usnOrEmployeeId || '—'}</dd>
+              <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-neutral-500">
+                College ID / USN
+              </dt>
+              <dd className="mt-1 font-semibold text-black">{user.usnOrEmployeeId || '—'}</dd>
             </div>
             <div>
-              <dt className="text-xs text-slate-500">Email</dt>
-              <dd className="font-medium text-slate-900">{user.email}</dd>
+              <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-neutral-500">
+                Email
+              </dt>
+              <dd className="mt-1 font-semibold text-black">{user.email}</dd>
             </div>
             <div>
-              <dt className="text-xs text-slate-500">Department</dt>
-              <dd className="font-medium text-slate-900">{user.department || '—'}</dd>
+              <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-neutral-500">
+                Department
+              </dt>
+              <dd className="mt-1 font-semibold text-black">{user.department || '—'}</dd>
             </div>
           </dl>
         </Card>

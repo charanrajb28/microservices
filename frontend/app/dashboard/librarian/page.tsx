@@ -1,14 +1,6 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  AlertTriangle,
-  ArrowDownUp,
-  BookCopy,
-  BookOpen,
-  PlusCircle,
-  Users,
-} from 'lucide-react';
 import { apiRequest } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { DashboardShell } from '@/components/DashboardShell';
@@ -72,7 +64,11 @@ export default function LibrarianDashboard() {
   }, [authLoading, user, loadData]);
 
   if (authLoading || !user) {
-    return <div className="p-8 text-center text-sm text-slate-500">Loading dashboard...</div>;
+    return (
+      <div className="p-8 text-center text-xs font-semibold uppercase tracking-[0.12em] text-neutral-500">
+        Loading dashboard...
+      </div>
+    );
   }
 
   const handleIssue = async (e: React.FormEvent) => {
@@ -156,52 +152,52 @@ export default function LibrarianDashboard() {
   return (
     <DashboardShell title="Librarian Operations" user={user} onLogout={logout}>
       {message && (
-        <div className="mb-4 rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
+        <div className="mb-5 border border-black border-l-4 bg-neutral-50 px-4 py-3 text-sm font-medium text-black">
           {message}
         </div>
       )}
       {error && (
-        <div className="mb-4 rounded-lg bg-rose-50 px-4 py-2.5 text-sm text-rose-800">
+        <div className="mb-5 border border-black bg-black px-4 py-3 text-sm font-medium text-white">
           {error}
         </div>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <StatCard label="Total Books" value={bookStats.totalBooks} icon={<BookOpen className="h-5 w-5" />} />
+        <StatCard label="Total Books" value={bookStats.totalBooks} />
         <StatCard
           label="Physical Copies"
           value={bookStats.totalCopies}
           subtext={`${bookStats.availableCopies} available`}
-          icon={<BookCopy className="h-5 w-5" />}
         />
-        <StatCard label="Borrowed" value={bookStats.borrowedCopies} icon={<ArrowDownUp className="h-5 w-5" />} />
-        <StatCard label="Overdue" value={borrowStats.overdueBorrowings} icon={<AlertTriangle className="h-5 w-5" />} />
+        <StatCard label="Borrowed" value={bookStats.borrowedCopies} />
+        <StatCard label="Overdue" value={borrowStats.overdueBorrowings} />
         <StatCard
           label="Members"
           value={memberCount}
           subtext={`Today: ${borrowStats.issuedToday} out / ${borrowStats.returnedToday} in`}
-          icon={<Users className="h-5 w-5" />}
         />
       </div>
 
       {/* Issue, Return & Add Book */}
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <Card className="p-6">
-          <h2 className="text-base font-semibold text-slate-900">Issue Book</h2>
+          <h2 className="border-b border-black pb-3 text-sm font-bold uppercase tracking-[0.1em] text-black">
+            Issue Book
+          </h2>
           <form onSubmit={handleIssue} className="mt-4 space-y-3">
             <input
               required
               placeholder="Student USN / Employee ID"
               value={issueForm.usn}
               onChange={(e) => setIssueForm({ ...issueForm, usn: e.target.value })}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-none border border-neutral-400 bg-white px-3 py-2 text-sm text-black placeholder:text-neutral-400 focus:border-black"
             />
             <input
               required
               placeholder="Accession Number (e.g. ACC-2026-001001)"
               value={issueForm.accessionNumber}
               onChange={(e) => setIssueForm({ ...issueForm, accessionNumber: e.target.value })}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-none border border-neutral-400 bg-white px-3 py-2 text-sm text-black placeholder:text-neutral-400 focus:border-black"
             />
             <Button type="submit" className="w-full">
               Issue Copy
@@ -210,14 +206,16 @@ export default function LibrarianDashboard() {
         </Card>
 
         <Card className="p-6">
-          <h2 className="text-base font-semibold text-slate-900">Return Book</h2>
+          <h2 className="border-b border-black pb-3 text-sm font-bold uppercase tracking-[0.1em] text-black">
+            Return Book
+          </h2>
           <form onSubmit={handleReturn} className="mt-4 space-y-3">
             <input
               required
               placeholder="Accession Number"
               value={returnAccession}
               onChange={(e) => setReturnAccession(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-none border border-neutral-400 bg-white px-3 py-2 text-sm text-black placeholder:text-neutral-400 focus:border-black"
             />
             <Button type="submit" variant="secondary" className="w-full">
               Process Return
@@ -226,17 +224,16 @@ export default function LibrarianDashboard() {
         </Card>
 
         <Card className="p-6">
-          <div className="flex items-center gap-2">
-            <PlusCircle className="h-5 w-5 text-blue-600" />
-            <h2 className="text-base font-semibold text-slate-900">Add Book</h2>
-          </div>
+          <h2 className="border-b border-black pb-3 text-sm font-bold uppercase tracking-[0.1em] text-black">
+            Add Book
+          </h2>
           <form onSubmit={handleAddBook} className="mt-4 space-y-2.5">
             <input
               required
               placeholder="Book Title"
               value={newBook.title}
               onChange={(e) => setNewBook({ ...newBook, title: e.target.value })}
-              className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+              className="w-full rounded-none border border-neutral-400 bg-white px-3 py-2 text-sm text-black placeholder:text-neutral-400 focus:border-black"
             />
             <div className="grid grid-cols-2 gap-2">
               <input
@@ -244,7 +241,7 @@ export default function LibrarianDashboard() {
                 placeholder="ISBN"
                 value={newBook.isbn}
                 onChange={(e) => setNewBook({ ...newBook, isbn: e.target.value })}
-                className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+                className="rounded-none border border-neutral-400 bg-white px-3 py-2 text-sm text-black placeholder:text-neutral-400 focus:border-black"
               />
               <input
                 type="number"
@@ -252,7 +249,7 @@ export default function LibrarianDashboard() {
                 placeholder="Copies"
                 value={newBook.initialCopies}
                 onChange={(e) => setNewBook({ ...newBook, initialCopies: e.target.value })}
-                className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+                className="rounded-none border border-neutral-400 bg-white px-3 py-2 text-sm text-black placeholder:text-neutral-400 focus:border-black"
               />
             </div>
             <input
@@ -260,7 +257,7 @@ export default function LibrarianDashboard() {
               placeholder="Authors (comma-separated)"
               value={newBook.authorNames}
               onChange={(e) => setNewBook({ ...newBook, authorNames: e.target.value })}
-              className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+              className="w-full rounded-none border border-neutral-400 bg-white px-3 py-2 text-sm text-black placeholder:text-neutral-400 focus:border-black"
             />
             <Button type="submit" className="w-full">
               Add to Catalog
@@ -272,17 +269,19 @@ export default function LibrarianDashboard() {
       {/* Borrowing, Reservations & Fines */}
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <Card className="p-6">
-          <h2 className="text-base font-semibold text-slate-900">Recent Borrowings</h2>
-          <div className="mt-3 space-y-2.5">
+          <h2 className="border-b border-black pb-3 text-sm font-bold uppercase tracking-[0.1em] text-black">
+            Recent Borrowings
+          </h2>
+          <div className="mt-4 space-y-2.5">
             {borrowings.map((b) => (
-              <div key={String(b.id)} className="rounded-lg border border-slate-200 p-3 text-xs">
-                <div className="flex justify-between font-medium text-slate-900">
+              <div key={String(b.id)} className="rounded-none border border-neutral-300 p-3 text-xs">
+                <div className="flex items-center justify-between font-semibold text-black">
                   <span>{String(b.bookTitle || b.accessionNumber)}</span>
                   <Badge tone={b.status === 'OVERDUE' ? 'red' : b.status === 'RETURNED' ? 'slate' : 'blue'}>
                     {String(b.status)}
                   </Badge>
                 </div>
-                <p className="mt-1 text-slate-500">
+                <p className="mt-1 text-neutral-500">
                   {String(b.userName || b.userEmail)} • {String(b.accessionNumber)}
                 </p>
               </div>
@@ -291,15 +290,17 @@ export default function LibrarianDashboard() {
         </Card>
 
         <Card className="p-6">
-          <h2 className="text-base font-semibold text-slate-900">Reservations Queue</h2>
-          <div className="mt-3 space-y-2.5">
+          <h2 className="border-b border-black pb-3 text-sm font-bold uppercase tracking-[0.1em] text-black">
+            Reservations Queue
+          </h2>
+          <div className="mt-4 space-y-2.5">
             {reservations.map((r) => (
-              <div key={String(r.id)} className="rounded-lg border border-slate-200 p-3 text-xs">
-                <div className="flex justify-between font-medium text-slate-900">
+              <div key={String(r.id)} className="rounded-none border border-neutral-300 p-3 text-xs">
+                <div className="flex items-center justify-between font-semibold text-black">
                   <span>{String(r.bookTitle || 'Book')}</span>
                   <Badge tone={r.status === 'READY' ? 'green' : 'amber'}>{String(r.status)}</Badge>
                 </div>
-                <p className="mt-1 text-slate-500">
+                <p className="mt-1 text-neutral-500">
                   Queue #{String(r.queuePosition)} • {String(r.userEmail || r.userId)}
                 </p>
               </div>
@@ -308,15 +309,20 @@ export default function LibrarianDashboard() {
         </Card>
 
         <Card className="p-6">
-          <h2 className="text-base font-semibold text-slate-900">Fines Management</h2>
-          <div className="mt-3 space-y-2.5">
+          <h2 className="border-b border-black pb-3 text-sm font-bold uppercase tracking-[0.1em] text-black">
+            Fines Management
+          </h2>
+          <div className="mt-4 space-y-2.5">
             {fines.map((f) => (
-              <div key={String(f.id)} className="flex items-center justify-between rounded-lg border border-slate-200 p-3 text-xs">
+              <div
+                key={String(f.id)}
+                className="flex items-center justify-between rounded-none border border-neutral-300 p-3 text-xs"
+              >
                 <div>
-                  <p className="font-medium text-slate-900">
+                  <p className="font-semibold text-black tabular-nums">
                     {String(f.currency)} {Number(f.amount).toFixed(2)} ({String(f.overdueDays)}d)
                   </p>
-                  <p className="text-slate-500">{String(f.userEmail || f.userId)}</p>
+                  <p className="text-neutral-500">{String(f.userEmail || f.userId)}</p>
                 </div>
                 {f.status === 'PENDING' ? (
                   <Button variant="secondary" onClick={() => handleWaiveFine(String(f.id))}>

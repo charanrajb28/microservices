@@ -7,17 +7,20 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['var(--font-figtree)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+      },
       colors: {
-        border: 'hsl(214.3 31.8% 91.4%)',
-        background: 'hsl(0 0% 100%)',
-        foreground: 'hsl(222.2 84% 4.9%)',
+        border: '#000000',
+        background: '#ffffff',
+        foreground: '#000000',
         primary: {
-          DEFAULT: 'hsl(221.2 83.2% 53.3%)',
-          foreground: 'hsl(210 40% 98%)',
+          DEFAULT: '#000000',
+          foreground: '#ffffff',
         },
         muted: {
-          DEFAULT: 'hsl(210 40% 96.1%)',
-          foreground: 'hsl(215.4 16.3% 46.9%)',
+          DEFAULT: '#f5f5f5',
+          foreground: '#525252',
         },
       },
     },
