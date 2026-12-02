@@ -24,23 +24,23 @@ jobs:
         with:
           filters: |
             api-gateway:
-              - 'services/api-gateway/**'
-              - 'packages/**'
+              - 'backend/services/api-gateway/**'
+              - 'backend/packages/**'
             user-service:
-              - 'services/user-service/**'
-              - 'packages/**'
+              - 'backend/services/user-service/**'
+              - 'backend/packages/**'
             book-service:
-              - 'services/book-service/**'
-              - 'packages/**'
+              - 'backend/services/book-service/**'
+              - 'backend/packages/**'
             borrowing-service:
-              - 'services/borrowing-service/**'
-              - 'packages/**'
+              - 'backend/services/borrowing-service/**'
+              - 'backend/packages/**'
             reservation-service:
-              - 'services/reservation-service/**'
-              - 'packages/**'
+              - 'backend/services/reservation-service/**'
+              - 'backend/packages/**'
             fine-service:
-              - 'services/fine-service/**'
-              - 'packages/**'
+              - 'backend/services/fine-service/**'
+              - 'backend/packages/**'
             frontend:
               - 'frontend/**'
 
@@ -58,18 +58,22 @@ jobs:
           - fine-service
     if: ${{ needs.detect-changes.outputs[matrix.service] == 'true' }}
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: backend/package-lock.json
       - run: npm ci
       - run: npm run build:packages
       - run: npm run build -w @college-library/${{ matrix.service }}
       - run: npm test -w @college-library/${{ matrix.service }} --if-present
       - name: Validate Docker build
-        run: docker build -f services/${{ matrix.service }}/Dockerfile -t clms-${{ matrix.service }}:${{ github.sha }} .
+        run: docker build -f Dockerfile -t clms-backend:${{ github.sha }} .
 
   build-frontend:
     needs: detect-changes

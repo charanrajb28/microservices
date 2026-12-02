@@ -27,6 +27,3 @@ Thumbs.db
 
 # Test coverage
 coverage/
-
-# Separate frontend git repo
-frontend/
