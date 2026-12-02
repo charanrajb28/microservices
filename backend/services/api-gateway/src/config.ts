@@ -2,7 +2,6 @@ import { normalizeServiceUrl } from '@college-library/common-utils';
 
 export const config = {
   port: Number(process.env.PORT || 4000),
-  corsOrigin: process.env.CORS_ORIGIN || process.env.FRONTEND_URL || 'http://localhost:3000',
   jwtSecret: process.env.JWT_SECRET || 'dev_jwt_secret_change_in_production_min_32_chars',
   internalServiceSecret: process.env.INTERNAL_SERVICE_SECRET || 'dev_internal_service_secret_change_in_production',
   rateLimitWindowMs: Number(process.env.RATE_LIMIT_WINDOW_MS || 60000),

@@ -22,7 +22,7 @@ export function createApp(valkey?: ValkeyClientWrapper) {
   app.use(helmet());
   app.use(
     cors({
-      origin: config.corsOrigin.split(',').map((o) => o.trim()),
+      origin: true,
       credentials: true,
       allowedHeaders: ['Content-Type', 'Authorization', 'X-Correlation-Id'],
       exposedHeaders: ['X-Correlation-Id', 'X-RateLimit-Limit', 'X-RateLimit-Remaining'],

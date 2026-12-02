@@ -79,7 +79,6 @@ services:
       BORROWING_SERVICE_PORT: 4003
       RESERVATION_SERVICE_PORT: 4004
       FINE_SERVICE_PORT: 4005
-      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
       JWT_SECRET: ${JWT_SECRET:-dev_jwt_secret_change_in_production_min_32_chars}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev_refresh_secret_change_in_production_min_32_chars}
       INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev_internal_service_secret_change_in_production}
