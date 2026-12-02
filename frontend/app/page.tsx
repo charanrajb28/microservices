@@ -60,25 +60,6 @@ export default function HomePage() {
             </Link>
           </div>
         </div>
-
-        {/* Composited Dark Product UI Mockup */}
-        <div className="mx-auto mt-14 max-w-4xl rounded-[12px] bg-[#1c1c1c] p-6 text-white shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
-          <div className="flex items-center justify-between border-b border-[#2e2e2e] pb-3">
-            <span className="font-mono text-[12px] text-[#9a9a9a]">
-              api-gateway • microservices-cluster
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#202020] px-2.5 py-0.5 font-mono text-[12px] text-[#3ecf8e]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#3ecf8e]" />
-              6 services online
-            </span>
-          </div>
-          <pre className="mt-4 overflow-x-auto font-mono text-[14px] leading-[1.5] text-[#ededed]">
-{`POST /api/borrowing/issue  -> borrowing-service (4003) -> borrowings_db
-  ├─ verify member         -> user-service      (4001) -> users_db
-  ├─ lock physical copy    -> book-service      (4002) -> books_db
-  └─ emit OutboxEvent      -> kafka: book.issued       -> fine-service (4005)`}
-          </pre>
-        </div>
       </section>
 
       {/* Feature Cards */}
