@@ -27,9 +27,9 @@ interface TheaterItem {
 }
 
 interface SeatCell {
+  gridRow: number;
+  gridCol: number;
   rowLabel: string;
-  seatNumber: number;
-  seatCode: string;
   selected: boolean;
   className: string;
 }
@@ -107,9 +107,9 @@ function TheaterDashboardContent() {
       const rowCells: SeatCell[] = [];
       for (let c = 1; c <= safeCols; c++) {
         rowCells.push({
+          gridRow: r + 1,
+          gridCol: c,
           rowLabel,
-          seatNumber: c,
-          seatCode: `${rowLabel}${c}`,
           selected: true,
           className: classes[0] || "Silver",
         });
@@ -208,15 +208,22 @@ function TheaterDashboardContent() {
     );
   };
 
-  const selectedSeats = grid
-    .flat()
-    .filter((c) => c.selected)
-    .map((c) => ({
-      rowLabel: c.rowLabel,
-      seatNumber: c.seatNumber,
-      seatCode: c.seatCode,
-      tier: c.className.trim() || "Silver",
-    }));
+  const selectedSeats = grid.flatMap((row) => {
+    let liveNum = 0;
+    return row
+      .filter((c) => c.selected)
+      .map((c) => {
+        liveNum += 1;
+        return {
+          gridRow: c.gridRow,
+          gridCol: c.gridCol,
+          rowLabel: c.rowLabel,
+          seatNumber: liveNum,
+          seatCode: `${c.rowLabel}${liveNum}`,
+          tier: c.className.trim() || "Silver",
+        };
+      });
+  });
 
   const classCounts = selectedSeats.reduce<Record<string, number>>((acc, s) => {
     acc[s.tier] = (acc[s.tier] || 0) + 1;
@@ -544,27 +551,35 @@ function TheaterDashboardContent() {
                           </span>
 
                           <div className="flex flex-nowrap gap-1">
-                            {row.map((cell, cIdx) => (
-                              <button
-                                key={cell.seatCode}
-                                type="button"
-                                onClick={() =>
-                                  handleToggleSeat(originalRowIdx, cIdx)
-                                }
-                                title={
-                                  cell.selected
-                                    ? `${cell.seatCode} (${cell.className}) — Click to apply ${activeClass} or unselect`
-                                    : `${cell.seatCode} (Aisle/Empty) — Click to enable as ${activeClass}`
-                                }
-                                className={`flex h-7 w-9 shrink-0 items-center justify-center rounded border text-[10px] font-semibold transition-colors cursor-pointer ${
-                                  cell.selected
-                                    ? getClassStyle(cell.className)
-                                    : "border-dashed border-[#d1d5db] bg-[#f9fafb] text-[#9ca3af]"
-                                }`}
-                              >
-                                {cell.seatCode}
-                              </button>
-                            ))}
+                            {(() => {
+                              let liveNum = 0;
+                              return row.map((cell, cIdx) => {
+                                const code = cell.selected
+                                  ? `${cell.rowLabel}${++liveNum}`
+                                  : "·";
+                                return (
+                                  <button
+                                    key={`${cell.gridRow}-${cell.gridCol}`}
+                                    type="button"
+                                    onClick={() =>
+                                      handleToggleSeat(originalRowIdx, cIdx)
+                                    }
+                                    title={
+                                      cell.selected
+                                        ? `${code} (${cell.className}) — Coord (${cell.rowLabel}, col ${cell.gridCol})`
+                                        : `Empty coordinate (${cell.rowLabel}, col ${cell.gridCol}) — Click to enable as ${activeClass}`
+                                    }
+                                    className={`flex h-7 w-9 shrink-0 items-center justify-center rounded border text-[10px] font-semibold transition-colors cursor-pointer ${
+                                      cell.selected
+                                        ? getClassStyle(cell.className)
+                                        : "border-dashed border-[#d1d5db] bg-[#f9fafb] text-[#9ca3af]"
+                                    }`}
+                                  >
+                                    {code}
+                                  </button>
+                                );
+                              });
+                            })()}
                           </div>
 
                           <button

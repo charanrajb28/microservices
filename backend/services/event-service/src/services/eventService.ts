@@ -48,6 +48,8 @@ export interface ShowDto {
 export interface SeatDto {
   id: string;
   showId: string;
+  gridRow: number;
+  gridCol: number;
   rowLabel: string;
   seatNumber: number;
   seatCode: string;
@@ -228,6 +230,8 @@ export class EventService {
       rows?: number;
       seatsPerRow?: number;
       seats?: Array<{
+        gridRow?: number;
+        gridCol?: number;
         rowLabel: string;
         seatNumber: number;
         seatCode: string;
@@ -262,10 +266,12 @@ export class EventService {
       let insertedCount = 0;
       if (input.seats && input.seats.length > 0) {
         for (const s of input.seats) {
+          const gridRow = s.gridRow ?? (s.rowLabel.trim().toUpperCase().charCodeAt(0) - 64);
+          const gridCol = s.gridCol ?? s.seatNumber;
           await client.query(
-            `INSERT INTO screen_seats (screen_id, row_label, seat_number, seat_code, tier)
-             VALUES ($1, $2, $3, $4, $5)`,
-            [sc.id, s.rowLabel.trim(), s.seatNumber, s.seatCode.trim(), s.tier.trim()]
+            `INSERT INTO screen_seats (screen_id, grid_row, grid_col, row_label, seat_number, seat_code, tier)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+            [sc.id, gridRow, gridCol, s.rowLabel.trim(), s.seatNumber, s.seatCode.trim(), s.tier.trim()]
           );
           insertedCount++;
         }
@@ -275,9 +281,9 @@ export class EventService {
           const tier = r === rowCount - 1 ? 'RECLINER' : r >= Math.floor(rowCount / 2) ? 'PREMIUM' : 'REGULAR';
           for (let c = 1; c <= cols; c++) {
             await client.query(
-              `INSERT INTO screen_seats (screen_id, row_label, seat_number, seat_code, tier)
-               VALUES ($1, $2, $3, $4, $5)`,
-              [sc.id, rowLabel, c, `${rowLabel}${c}`, tier]
+              `INSERT INTO screen_seats (screen_id, grid_row, grid_col, row_label, seat_number, seat_code, tier)
+               VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+              [sc.id, r + 1, c, rowLabel, c, `${rowLabel}${c}`, tier]
             );
             insertedCount++;
           }
@@ -306,6 +312,8 @@ export class EventService {
     const seatsRes = await this.pool.query<{
       id: string;
       show_id: string;
+      grid_row: number;
+      grid_col: number;
       row_label: string;
       seat_number: number;
       seat_code: string;
@@ -314,10 +322,12 @@ export class EventService {
       locked_by: string | null;
       locked_until: string | null;
     }>(
-      `SELECT id, show_id, row_label, seat_number, seat_code, COALESCE(tier, 'REGULAR') AS tier, status, locked_by, locked_until
+      `SELECT id, show_id, COALESCE(grid_row, 1) AS grid_row, COALESCE(grid_col, seat_number) AS grid_col,
+              row_label, seat_number, seat_code, COALESCE(tier, 'REGULAR') AS tier,
+              status, locked_by, locked_until
        FROM seats
        WHERE show_id = $1
-       ORDER BY row_label ASC, seat_number ASC`,
+       ORDER BY row_label ASC, grid_col ASC, seat_number ASC`,
       [showId]
     );
 
@@ -331,6 +341,8 @@ export class EventService {
       return {
         id: row.id,
         showId: row.show_id,
+        gridRow: Number(row.grid_row),
+        gridCol: Number(row.grid_col),
         rowLabel: row.row_label,
         seatNumber: row.seat_number,
         seatCode: row.seat_code,
@@ -365,6 +377,8 @@ export class EventService {
       let city = (input.city || 'Bengaluru').trim();
 
       let templateSeats: Array<{
+        grid_row: number;
+        grid_col: number;
         row_label: string;
         seat_number: number;
         seat_code: string;
@@ -397,15 +411,18 @@ export class EventService {
         city = info.theater_city;
 
         const tmplRes = await client.query<{
+          grid_row: number;
+          grid_col: number;
           row_label: string;
           seat_number: number;
           seat_code: string;
           tier: string;
         }>(
-          `SELECT row_label, seat_number, seat_code, tier
+          `SELECT COALESCE(grid_row, 1) AS grid_row, COALESCE(grid_col, seat_number) AS grid_col,
+                  row_label, seat_number, seat_code, tier
            FROM screen_seats
            WHERE screen_id = $1
-           ORDER BY row_label ASC, seat_number ASC`,
+           ORDER BY row_label ASC, grid_col ASC, seat_number ASC`,
           [screenId]
         );
         templateSeats = tmplRes.rows;
@@ -439,9 +456,9 @@ export class EventService {
       if (templateSeats.length > 0) {
         for (const ts of templateSeats) {
           await client.query(
-            `INSERT INTO seats (show_id, row_label, seat_number, seat_code, tier)
-             VALUES ($1, $2, $3, $4, $5)`,
-            [id, ts.row_label, ts.seat_number, ts.seat_code, ts.tier]
+            `INSERT INTO seats (show_id, grid_row, grid_col, row_label, seat_number, seat_code, tier)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+            [id, ts.grid_row, ts.grid_col, ts.row_label, ts.seat_number, ts.seat_code, ts.tier]
           );
         }
       } else {
@@ -452,9 +469,9 @@ export class EventService {
           const tier = r === rowCount - 1 ? 'PREMIUM' : 'REGULAR';
           for (let c = 1; c <= cols; c++) {
             await client.query(
-              `INSERT INTO seats (show_id, row_label, seat_number, seat_code, tier)
-               VALUES ($1, $2, $3, $4, $5)`,
-              [id, rowLabel, c, `${rowLabel}${c}`, tier]
+              `INSERT INTO seats (show_id, grid_row, grid_col, row_label, seat_number, seat_code, tier)
+               VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+              [id, r + 1, c, rowLabel, c, `${rowLabel}${c}`, tier]
             );
           }
         }

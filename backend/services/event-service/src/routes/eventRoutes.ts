@@ -37,6 +37,8 @@ const createScreenSchema = z.object({
   seats: z
     .array(
       z.object({
+        gridRow: z.number().int().min(1).max(20).optional(),
+        gridCol: z.number().int().min(1).max(30).optional(),
         rowLabel: z.string().min(1).max(8),
         seatNumber: z.number().int().min(1).max(30),
         seatCode: z.string().min(1).max(16),

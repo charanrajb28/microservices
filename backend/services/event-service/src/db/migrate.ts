@@ -26,12 +26,17 @@ CREATE TABLE IF NOT EXISTS screens (
 CREATE TABLE IF NOT EXISTS screen_seats (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   screen_id UUID NOT NULL REFERENCES screens(id) ON DELETE CASCADE,
+  grid_row INTEGER NOT NULL DEFAULT 1,
+  grid_col INTEGER NOT NULL DEFAULT 1,
   row_label VARCHAR(8) NOT NULL,
   seat_number INTEGER NOT NULL,
   seat_code VARCHAR(16) NOT NULL,
   tier VARCHAR(32) NOT NULL DEFAULT 'REGULAR',
   UNIQUE (screen_id, seat_code)
 );
+
+ALTER TABLE screen_seats ADD COLUMN IF NOT EXISTS grid_row INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE screen_seats ADD COLUMN IF NOT EXISTS grid_col INTEGER NOT NULL DEFAULT 1;
 
 CREATE TABLE IF NOT EXISTS shows (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -58,6 +63,8 @@ ALTER TABLE shows ADD COLUMN IF NOT EXISTS screen_name VARCHAR(128);
 CREATE TABLE IF NOT EXISTS seats (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   show_id UUID NOT NULL REFERENCES shows(id) ON DELETE CASCADE,
+  grid_row INTEGER NOT NULL DEFAULT 1,
+  grid_col INTEGER NOT NULL DEFAULT 1,
   row_label VARCHAR(8) NOT NULL,
   seat_number INTEGER NOT NULL,
   seat_code VARCHAR(16) NOT NULL,
@@ -70,6 +77,8 @@ CREATE TABLE IF NOT EXISTS seats (
 );
 
 ALTER TABLE seats ADD COLUMN IF NOT EXISTS tier VARCHAR(32) NOT NULL DEFAULT 'REGULAR';
+ALTER TABLE seats ADD COLUMN IF NOT EXISTS grid_row INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE seats ADD COLUMN IF NOT EXISTS grid_col INTEGER NOT NULL DEFAULT 1;
 
 CREATE TABLE IF NOT EXISTS processed_events (
   event_id UUID PRIMARY KEY,
@@ -157,9 +166,9 @@ export async function runMigrations(pool: Pool, logger: StructuredLogger): Promi
         const tier = r === sc.rows - 1 ? 'RECLINER' : r >= Math.floor(sc.rows / 2) ? 'PREMIUM' : 'REGULAR';
         for (let c = 1; c <= sc.cols; c++) {
           await pool.query(
-            `INSERT INTO screen_seats (screen_id, row_label, seat_number, seat_code, tier)
-             VALUES ($1, $2, $3, $4, $5)`,
-            [screenId, rowLabel, c, `${rowLabel}${c}`, tier]
+            `INSERT INTO screen_seats (screen_id, grid_row, grid_col, row_label, seat_number, seat_code, tier)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+            [screenId, r + 1, c, rowLabel, c, `${rowLabel}${c}`, tier]
           );
         }
       }

@@ -25,6 +25,8 @@ interface ShowItem {
 interface SeatItem {
   id: string;
   showId: string;
+  gridRow?: number;
+  gridCol?: number;
   rowLabel: string;
   seatNumber: number;
   seatCode: string;
@@ -428,44 +430,64 @@ export default function UserPortalPage() {
                           )}
                         </div>
                         <div className="flex flex-nowrap gap-1">
-                          {rowSeats.map((seat) => {
-                            const isSelected = selectedSeatIds.includes(seat.id);
-                            const isMine =
-                              seat.status === "LOCKED" &&
-                              seat.lockedBy === user.id;
-                            const isOtherLock =
-                              seat.status === "LOCKED" &&
-                              seat.lockedBy !== user.id;
-                            const isBooked = seat.status === "BOOKED";
+                          {(() => {
+                            let expectedCol = 1;
+                            return rowSeats.map((seat) => {
+                              const col = seat.gridCol ?? seat.seatNumber;
+                              const gaps: React.ReactNode[] = [];
+                              while (expectedCol < col) {
+                                gaps.push(
+                                  <div
+                                    key={`gap-${rowLabel}-${expectedCol}`}
+                                    className="h-7 w-9 shrink-0"
+                                  />
+                                );
+                                expectedCol++;
+                              }
+                              expectedCol = col + 1;
 
-                            let cls =
-                              "border-[#10b981] bg-white text-[#065f46] hover:bg-[#ecfdf5]";
-                            if (isBooked) {
-                              cls =
-                                "border-[#e5e7eb] bg-[#e5e7eb] text-[#9ca3af] cursor-not-allowed";
-                            } else if (isOtherLock) {
-                              cls =
-                                "border-[#f59e0b] bg-[#fef3c7] text-[#b45309] cursor-not-allowed";
-                            } else if (isSelected) {
-                              cls =
-                                "border-[#059669] bg-[#10b981] text-white font-semibold";
-                            } else if (isMine) {
-                              cls =
-                                "border-[#3b82f6] bg-[#eff6ff] text-[#1d4ed8] font-medium";
-                            }
+                              const isSelected = selectedSeatIds.includes(
+                                seat.id
+                              );
+                              const isMine =
+                                seat.status === "LOCKED" &&
+                                seat.lockedBy === user.id;
+                              const isOtherLock =
+                                seat.status === "LOCKED" &&
+                                seat.lockedBy !== user.id;
+                              const isBooked = seat.status === "BOOKED";
 
-                            return (
-                              <button
-                                key={seat.id}
-                                type="button"
-                                disabled={isBooked || isOtherLock}
-                                onClick={() => toggleSeat(seat)}
-                                className={`h-7 w-9 shrink-0 rounded border text-[10px] transition-colors cursor-pointer ${cls}`}
-                              >
-                                {seat.seatCode}
-                              </button>
-                            );
-                          })}
+                              let cls =
+                                "border-[#10b981] bg-white text-[#065f46] hover:bg-[#ecfdf5]";
+                              if (isBooked) {
+                                cls =
+                                  "border-[#e5e7eb] bg-[#e5e7eb] text-[#9ca3af] cursor-not-allowed";
+                              } else if (isOtherLock) {
+                                cls =
+                                  "border-[#f59e0b] bg-[#fef3c7] text-[#b45309] cursor-not-allowed";
+                              } else if (isSelected) {
+                                cls =
+                                  "border-[#059669] bg-[#10b981] text-white font-semibold";
+                              } else if (isMine) {
+                                cls =
+                                  "border-[#3b82f6] bg-[#eff6ff] text-[#1d4ed8] font-medium";
+                              }
+
+                              return (
+                                <React.Fragment key={seat.id}>
+                                  {gaps}
+                                  <button
+                                    type="button"
+                                    disabled={isBooked || isOtherLock}
+                                    onClick={() => toggleSeat(seat)}
+                                    className={`h-7 w-9 shrink-0 rounded border text-[10px] transition-colors cursor-pointer ${cls}`}
+                                  >
+                                    {seat.seatCode}
+                                  </button>
+                                </React.Fragment>
+                              );
+                            });
+                          })()}
                         </div>
                       </div>
                     );
