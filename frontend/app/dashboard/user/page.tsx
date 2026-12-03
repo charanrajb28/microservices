@@ -411,13 +411,14 @@ export default function UserPortalPage() {
                 </div>
 
                 {/* Seat Rows */}
-                <div className="space-y-3 overflow-x-auto pb-2">
+                <div className="overflow-x-auto pb-2">
+                  <div className="w-max space-y-2">
                   {seatsByRow.map(([rowLabel, rowSeats]) => {
                     const rowTier = rowSeats[0]?.tier;
                     return (
-                      <div key={rowLabel} className="flex items-center gap-2.5">
+                      <div key={rowLabel} className="flex flex-nowrap items-center gap-2">
                         <div className="flex w-24 shrink-0 items-center gap-1.5">
-                          <span className="w-5 text-[13px] font-semibold text-[#6b7280]">
+                          <span className="w-5 text-[12px] font-semibold text-[#6b7280]">
                             {rowLabel}
                           </span>
                           {rowTier && (
@@ -426,49 +427,50 @@ export default function UserPortalPage() {
                             </span>
                           )}
                         </div>
-                        <div className="flex flex-wrap gap-2">
-                        {rowSeats.map((seat) => {
-                          const isSelected = selectedSeatIds.includes(seat.id);
-                          const isMine =
-                            seat.status === "LOCKED" &&
-                            seat.lockedBy === user.id;
-                          const isOtherLock =
-                            seat.status === "LOCKED" &&
-                            seat.lockedBy !== user.id;
-                          const isBooked = seat.status === "BOOKED";
+                        <div className="flex flex-nowrap gap-1">
+                          {rowSeats.map((seat) => {
+                            const isSelected = selectedSeatIds.includes(seat.id);
+                            const isMine =
+                              seat.status === "LOCKED" &&
+                              seat.lockedBy === user.id;
+                            const isOtherLock =
+                              seat.status === "LOCKED" &&
+                              seat.lockedBy !== user.id;
+                            const isBooked = seat.status === "BOOKED";
 
-                          let cls =
-                            "border-[#10b981] bg-white text-[#065f46] hover:bg-[#ecfdf5]";
-                          if (isBooked) {
-                            cls =
-                              "border-[#e5e7eb] bg-[#e5e7eb] text-[#9ca3af] cursor-not-allowed";
-                          } else if (isOtherLock) {
-                            cls =
-                              "border-[#f59e0b] bg-[#fef3c7] text-[#b45309] cursor-not-allowed";
-                          } else if (isSelected) {
-                            cls =
-                              "border-[#059669] bg-[#10b981] text-white font-semibold";
-                          } else if (isMine) {
-                            cls =
-                              "border-[#3b82f6] bg-[#eff6ff] text-[#1d4ed8] font-medium";
-                          }
+                            let cls =
+                              "border-[#10b981] bg-white text-[#065f46] hover:bg-[#ecfdf5]";
+                            if (isBooked) {
+                              cls =
+                                "border-[#e5e7eb] bg-[#e5e7eb] text-[#9ca3af] cursor-not-allowed";
+                            } else if (isOtherLock) {
+                              cls =
+                                "border-[#f59e0b] bg-[#fef3c7] text-[#b45309] cursor-not-allowed";
+                            } else if (isSelected) {
+                              cls =
+                                "border-[#059669] bg-[#10b981] text-white font-semibold";
+                            } else if (isMine) {
+                              cls =
+                                "border-[#3b82f6] bg-[#eff6ff] text-[#1d4ed8] font-medium";
+                            }
 
-                          return (
-                            <button
-                              key={seat.id}
-                              type="button"
-                              disabled={isBooked || isOtherLock}
-                              onClick={() => toggleSeat(seat)}
-                              className={`h-9 w-11 rounded-md border text-[12px] transition-colors cursor-pointer ${cls}`}
-                            >
-                              {seat.seatCode}
-                            </button>
-                          );
-                        })}
+                            return (
+                              <button
+                                key={seat.id}
+                                type="button"
+                                disabled={isBooked || isOtherLock}
+                                onClick={() => toggleSeat(seat)}
+                                className={`h-7 w-9 shrink-0 rounded border text-[10px] transition-colors cursor-pointer ${cls}`}
+                              >
+                                {seat.seatCode}
+                              </button>
+                            );
+                          })}
                         </div>
                       </div>
                     );
                   })}
+                  </div>
                 </div>
 
                 {/* Checkout Bar */}

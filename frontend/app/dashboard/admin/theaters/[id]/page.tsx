@@ -525,7 +525,8 @@ function TheaterDashboardContent() {
                   </div>
 
                   {/* Coordinate Seat Grid (Row A at bottom near Screen) */}
-                  <div className="mt-6 space-y-2.5 overflow-x-auto pb-2">
+                  <div className="mt-6 overflow-x-auto pb-2">
+                    <div className="mx-auto w-max space-y-1.5">
                     {displayRows.map((row) => {
                       const originalRowIdx = grid.findIndex(
                         (r) => r[0]?.rowLabel === row[0]?.rowLabel
@@ -536,13 +537,13 @@ function TheaterDashboardContent() {
                       return (
                         <div
                           key={rowLabel}
-                          className="flex items-center justify-center gap-3"
+                          className="flex flex-nowrap items-center gap-2"
                         >
-                          <span className="w-6 text-center text-[13px] font-bold text-[#111827]">
+                          <span className="w-5 shrink-0 text-center text-[12px] font-bold text-[#111827]">
                             {rowLabel}
                           </span>
 
-                          <div className="flex flex-wrap justify-center gap-1.5">
+                          <div className="flex flex-nowrap gap-1">
                             {row.map((cell, cIdx) => (
                               <button
                                 key={cell.seatCode}
@@ -555,7 +556,7 @@ function TheaterDashboardContent() {
                                     ? `${cell.seatCode} (${cell.className}) — Click to apply ${activeClass} or unselect`
                                     : `${cell.seatCode} (Aisle/Empty) — Click to enable as ${activeClass}`
                                 }
-                                className={`flex h-9 w-12 items-center justify-center rounded-md border text-[11px] font-semibold transition-colors cursor-pointer ${
+                                className={`flex h-7 w-9 shrink-0 items-center justify-center rounded border text-[10px] font-semibold transition-colors cursor-pointer ${
                                   cell.selected
                                     ? getClassStyle(cell.className)
                                     : "border-dashed border-[#d1d5db] bg-[#f9fafb] text-[#9ca3af]"
@@ -571,13 +572,14 @@ function TheaterDashboardContent() {
                             onClick={() =>
                               handleRowSelectAll(originalRowIdx, !allSelected)
                             }
-                            className="w-20 shrink-0 text-left text-[11px] font-medium text-[#6b7280] hover:text-[#111827] cursor-pointer"
+                            className="w-16 shrink-0 text-left text-[11px] font-medium text-[#6b7280] hover:text-[#111827] cursor-pointer"
                           >
                             {allSelected ? "Clear row" : "Fill row"}
                           </button>
                         </div>
                       );
                     })}
+                    </div>
                   </div>
 
                   {/* Theater Screen SVG at BOTTOM */}
