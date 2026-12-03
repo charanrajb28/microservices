@@ -23,10 +23,10 @@ export default function HomePage() {
               Sign in
             </Link>
             <Link
-              href="/login"
+              href="/login?mode=register"
               className="inline-flex items-center justify-center rounded-[12px] bg-[#ff4f00] px-6 py-2.5 text-[16px] font-semibold text-[#fffefb] transition-colors hover:bg-[#e54600]"
             >
-              Book Shows
+              Create Account
             </Link>
           </div>
         </div>

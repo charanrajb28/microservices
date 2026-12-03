@@ -15,6 +15,7 @@ export default function LoginPage() {
   const router = useRouter();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -22,6 +23,10 @@ export default function LoginPage() {
   const [activeUser, setActiveUser] = useState<AuthUser | null>(null);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('mode') === 'register') {
+      setMode('register');
+    }
     const { accessToken, user } = getStoredAuth();
     if (accessToken && user) {
       setActiveUser(user);
@@ -35,7 +40,9 @@ export default function LoginPage() {
     try {
       const endpoint = mode === 'login' ? '/api/auth/login' : '/api/auth/register';
       const payload =
-        mode === 'login' ? { email, password } : { fullName, email, password };
+        mode === 'login'
+          ? { email, password }
+          : { fullName, email, password, phone: phone || undefined };
 
       const res = await apiRequest<{
         accessToken: string;
@@ -146,18 +153,31 @@ export default function LoginPage() {
             )}
 
             {mode === 'register' && (
-              <div>
-                <label className="block text-[14px] font-semibold text-[#201515]">
-                  Full Name
-                </label>
-                <input
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Aarav Sharma"
-                  className="mt-1.5 w-full rounded-[6px] border border-[#201515] bg-[#fffefb] px-4 py-2.5 text-[16px] text-[#201515] placeholder:text-[#939084]"
-                />
-              </div>
+              <>
+                <div>
+                  <label className="block text-[14px] font-semibold text-[#201515]">
+                    Full Name
+                  </label>
+                  <input
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Aarav Sharma"
+                    className="mt-1.5 w-full rounded-[6px] border border-[#201515] bg-[#fffefb] px-4 py-2.5 text-[16px] text-[#201515] placeholder:text-[#939084]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[14px] font-semibold text-[#201515]">
+                    Phone (optional)
+                  </label>
+                  <input
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+91 98765 43210"
+                    className="mt-1.5 w-full rounded-[6px] border border-[#201515] bg-[#fffefb] px-4 py-2.5 text-[16px] text-[#201515] placeholder:text-[#939084]"
+                  />
+                </div>
+              </>
             )}
 
             <div>
