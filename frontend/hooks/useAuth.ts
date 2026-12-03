@@ -19,8 +19,7 @@ export function useAuth(requiredRoles?: string[]) {
     if (requiredRoles && !storedUser.roles.some((r) => requiredRoles.includes(r))) {
       const primary = storedUser.roles[0];
       if (primary === 'ADMIN') router.replace('/dashboard/admin');
-      else if (primary === 'LIBRARIAN') router.replace('/dashboard/librarian');
-      else router.replace('/dashboard/student');
+      else router.replace('/dashboard/user');
       return;
     }
 

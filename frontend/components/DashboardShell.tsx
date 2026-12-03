@@ -28,49 +28,48 @@ export function DashboardShell({
   children: React.ReactNode;
 }) {
   const isAdmin = user.roles.includes('ADMIN');
-  const isLibrarian = user.roles.includes('LIBRARIAN') || isAdmin;
 
   return (
-    <div className="min-h-screen bg-white text-[#171717]">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-20 border-b border-[#ededed] bg-white">
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between px-6 py-3.5">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center gap-2.5">
-              <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#3ecf8e]" />
-              <span className="text-[16px] font-medium tracking-[-0.32px] text-[#171717]">
-                campuslib
+    <div className="min-h-screen bg-[#fffefb] text-[#201515]">
+      {/* Zapier nav-bar */}
+      <header className="sticky top-0 z-20 border-b border-[#c5c0b1] bg-[#fffefb]">
+        <div className="mx-auto flex max-w-[1280px] items-center justify-between px-6 py-3">
+          <div className="flex items-center gap-4">
+            <Link href="/" className="flex items-center gap-2">
+              <span className="inline-block h-3 w-3 rounded-[2px] bg-[#ff4f00]" />
+              <span className="text-[20px] font-bold tracking-[-0.5px] text-[#201515]">
+                showbook
               </span>
             </Link>
-            <span className="hidden h-4 w-px bg-[#dfdfdf] sm:inline-block" />
-            <h1 className="hidden text-[14px] font-normal text-[#707070] sm:block">{title}</h1>
+            <span className="hidden h-4 w-px bg-[#c5c0b1] sm:inline-block" />
+            <h1 className="hidden text-[16px] font-normal text-[#605d52] sm:block">{title}</h1>
           </div>
 
           <div className="flex items-center gap-3">
             <div className="hidden items-center gap-2 sm:flex">
-              <span className="text-[14px] font-normal text-[#171717]">{user.fullName}</span>
+              <span className="text-[16px] font-medium text-[#201515]">{user.fullName}</span>
               {user.roles.map((r) => (
-                <Badge key={r} tone="slate">
+                <Badge key={r} tone={r === 'ADMIN' ? 'orange' : 'cream'}>
                   {r}
                 </Badge>
               ))}
             </div>
-            <Button variant="secondary" onClick={onLogout}>
+            <Button variant="tertiary" size="sm" onClick={onLogout}>
               Logout
             </Button>
           </div>
         </div>
       </header>
 
-      <div className="mx-auto flex max-w-[1440px] flex-col lg:flex-row">
-        {/* Left Side Menu */}
-        <aside className="border-b border-[#ededed] bg-[#fafafa] px-4 py-4 lg:min-h-[calc(100vh-61px)] lg:w-60 lg:shrink-0 lg:border-b-0 lg:border-r lg:px-4 lg:py-6">
+      <div className="mx-auto flex max-w-[1280px] flex-col lg:flex-row">
+        {/* Sidebar (ex-app-shell-row) */}
+        <aside className="border-b border-[#c5c0b1] bg-[#f8f4f0] px-4 py-5 lg:min-h-[calc(100vh-65px)] lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r lg:px-4 lg:py-6">
           {navItems.length > 0 && (
             <div>
-              <p className="px-2.5 text-[11px] font-medium uppercase tracking-wider text-[#9a9a9a]">
-                Menu
+              <p className="px-3 text-[12px] font-medium uppercase tracking-[1px] text-[#939084]">
+                Navigation
               </p>
-              <nav className="mt-2 flex flex-wrap gap-1 lg:flex-col">
+              <nav className="mt-2.5 flex flex-wrap gap-1.5 lg:flex-col">
                 {navItems.map((item) => {
                   const isActive = activeSection === item.id;
                   return (
@@ -78,15 +77,15 @@ export function DashboardShell({
                       key={item.id}
                       type="button"
                       onClick={() => onSelectSection?.(item.id)}
-                      className={`flex items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-left text-[14px] transition-colors ${
+                      className={`flex items-center gap-2.5 rounded-[6px] px-3 py-2.5 text-left text-[15px] transition-colors ${
                         isActive
-                          ? 'border border-[#dfdfdf] bg-white font-medium text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.04)]'
-                          : 'border border-transparent font-normal text-[#707070] hover:bg-[#efefef] hover:text-[#171717]'
+                          ? 'border border-[#201515] bg-[#fffefb] font-semibold text-[#201515]'
+                          : 'border border-transparent font-normal text-[#605d52] hover:bg-[#fffefb] hover:text-[#201515]'
                       }`}
                     >
                       <span
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          isActive ? 'bg-[#3ecf8e]' : 'bg-[#d4d4d4]'
+                        className={`h-2 w-2 rounded-full ${
+                          isActive ? 'bg-[#ff4f00]' : 'bg-[#c5c0b1]'
                         }`}
                       />
                       <span>{item.label}</span>
@@ -98,29 +97,21 @@ export function DashboardShell({
           )}
 
           {/* Portal Switcher */}
-          <div className="mt-6 hidden border-t border-[#ededed] pt-5 lg:block">
-            <p className="px-2.5 text-[11px] font-medium uppercase tracking-wider text-[#9a9a9a]">
+          <div className="mt-6 hidden border-t border-[#c5c0b1] pt-5 lg:block">
+            <p className="px-3 text-[12px] font-medium uppercase tracking-[1px] text-[#939084]">
               Portals
             </p>
-            <div className="mt-2 flex flex-col gap-1 text-[13px]">
+            <div className="mt-2 flex flex-col gap-1 text-[15px]">
               <Link
-                href="/dashboard/student"
-                className="rounded-[6px] px-2.5 py-1.5 text-[#707070] hover:bg-[#efefef] hover:text-[#171717]"
+                href="/dashboard/user"
+                className="rounded-[6px] px-3 py-2 text-[#605d52] hover:bg-[#fffefb] hover:text-[#201515]"
               >
-                Student Portal
+                User Booking Portal
               </Link>
-              {isLibrarian && (
-                <Link
-                  href="/dashboard/librarian"
-                  className="rounded-[6px] px-2.5 py-1.5 text-[#707070] hover:bg-[#efefef] hover:text-[#171717]"
-                >
-                  Librarian Desk
-                </Link>
-              )}
               {isAdmin && (
                 <Link
                   href="/dashboard/admin"
-                  className="rounded-[6px] px-2.5 py-1.5 text-[#707070] hover:bg-[#efefef] hover:text-[#171717]"
+                  className="rounded-[6px] px-3 py-2 text-[#605d52] hover:bg-[#fffefb] hover:text-[#201515]"
                 >
                   Admin Console
                 </Link>

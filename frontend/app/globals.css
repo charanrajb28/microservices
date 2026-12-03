@@ -4,14 +4,14 @@
 
 @layer base {
   body {
-    background-color: #ffffff;
-    color: #171717;
+    background-color: #fffefb;
+    color: #201515;
   }
 
   input:focus,
   select:focus,
   textarea:focus {
     outline: none;
-    border-color: #171717;
+    border-color: #ff4f00;
   }
 }

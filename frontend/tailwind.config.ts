@@ -8,39 +8,26 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['var(--font-inter)', 'Helvetica Neue', 'Helvetica', 'Arial', 'sans-serif'],
-        mono: [
-          'ui-monospace',
-          'Menlo',
-          'Monaco',
-          'Consolas',
-          'Liberation Mono',
-          'monospace',
-        ],
+        sans: ['var(--font-inter)', 'system-ui', '-apple-system', 'sans-serif'],
       },
       colors: {
         primary: {
-          DEFAULT: '#3ecf8e',
-          deep: '#24b47e',
-          soft: '#4ade80',
+          DEFAULT: '#ff4f00',
+          foreground: '#fffefb',
         },
         ink: {
-          DEFAULT: '#171717',
-          secondary: '#212121',
-          mute: '#707070',
-          'mute-2': '#9a9a9a',
-          faint: '#b2b2b2',
+          DEFAULT: '#201515',
+          soft: '#2f2a26',
+          mid: '#36342e',
         },
+        body: {
+          DEFAULT: '#605d52',
+          mid: '#939084',
+        },
+        mute: '#c5c0b1',
         canvas: {
-          DEFAULT: '#ffffff',
-          soft: '#fafafa',
-          night: '#1c1c1c',
-          'night-soft': '#202020',
-        },
-        hairline: {
-          DEFAULT: '#dfdfdf',
-          strong: '#c7c7c7',
-          cool: '#ededed',
+          DEFAULT: '#fffefb',
+          soft: '#f8f4f0',
         },
       },
     },

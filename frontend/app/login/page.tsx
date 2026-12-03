@@ -8,12 +8,13 @@ import { Button, Card } from '@/components/ui';
 
 function getDashboardRoute(roles?: string[]) {
   if (roles?.includes('ADMIN')) return '/dashboard/admin';
-  if (roles?.includes('LIBRARIAN')) return '/dashboard/librarian';
-  return '/dashboard/student';
+  return '/dashboard/user';
 }
 
 export default function LoginPage() {
   const router = useRouter();
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -32,42 +33,48 @@ export default function LoginPage() {
     setError('');
     setLoading(true);
     try {
+      const endpoint = mode === 'login' ? '/api/auth/login' : '/api/auth/register';
+      const payload =
+        mode === 'login' ? { email, password } : { fullName, email, password };
+
       const res = await apiRequest<{
         accessToken: string;
         refreshToken: string;
         user: AuthUser;
-      }>('/api/auth/login', {
+      }>(endpoint, {
         method: 'POST',
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify(payload),
       });
 
       setStoredAuth(res.data);
       router.push(getDashboardRoute(res.data.user.roles));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed');
+      setError(err instanceof Error ? err.message : 'Authentication failed');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#fafafa] text-[#171717]">
-      {/* Top Navigation */}
-      <nav className="border-b border-[#ededed] bg-white">
-        <div className="mx-auto flex max-w-[1280px] items-center justify-between px-6 py-4">
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#3ecf8e]" />
-            <span className="text-[16px] font-medium tracking-[-0.32px] text-[#171717]">
-              campuslib
+    <div className="min-h-screen bg-[#fffefb] text-[#201515]">
+      <nav className="border-b border-[#c5c0b1] bg-[#fffefb]">
+        <div className="mx-auto flex max-w-[1280px] items-center justify-between px-6 py-3">
+          <Link href="/" className="flex items-center gap-2">
+            <span className="inline-block h-3 w-3 rounded-[2px] bg-[#ff4f00]" />
+            <span className="text-[20px] font-bold tracking-[-0.5px] text-[#201515]">
+              showbook
             </span>
           </Link>
-          <div className="flex items-center gap-4">
-            <Link href="/" className="text-[14px] font-medium text-[#707070] hover:text-[#171717]">
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              className="rounded-[12px] px-4 py-2 text-[16px] text-[#605d52] hover:bg-[#f8f4f0] hover:text-[#201515]"
+            >
               Home
             </Link>
             <Link
               href={getDashboardRoute(activeUser?.roles)}
-              className="inline-flex items-center justify-center rounded-[6px] border border-[#c7c7c7] bg-white px-4 py-2 text-[14px] font-medium leading-none text-[#171717] transition-colors hover:bg-[#fafafa]"
+              className="rounded-[12px] border border-[#201515] bg-[#fffefb] px-4 py-2 text-[15px] font-semibold text-[#201515] hover:bg-[#f8f4f0]"
             >
               Dashboard
             </Link>
@@ -75,79 +82,127 @@ export default function LoginPage() {
         </div>
       </nav>
 
-      <div className="flex items-center justify-center px-4 py-16">
-        <Card className="w-full max-w-md p-8">
-          <h1 className="text-[28px] font-medium leading-[1.2] tracking-[-0.42px] text-[#171717]">
-            Sign in to your account
-          </h1>
-          <p className="mt-1.5 text-[13px] text-[#707070]">
-            College Library Management Platform
+      <div className="flex items-center justify-center px-4 py-14">
+        <Card variant="cream" className="w-full max-w-md border border-[#c5c0b1] p-8">
+          <p className="text-[14px] font-medium uppercase tracking-[1px] text-[#605d52]">
+            {mode === 'login' ? 'Welcome Back' : 'Create Account'}
           </p>
+          <h1 className="mt-2 text-[32px] font-medium leading-[36px] text-[#201515]">
+            {mode === 'login' ? 'Sign in to ShowBook' : 'Join ShowBook'}
+          </h1>
 
           {activeUser && (
-            <div className="mt-5 flex items-center justify-between rounded-[8px] border border-[#3ecf8e] bg-[#fafafa] px-4 py-3">
+            <div className="mt-5 flex items-center justify-between rounded-[12px] border border-[#201515] bg-[#fffefb] p-3.5">
               <div>
-                <p className="text-[13px] font-medium text-[#171717]">
-                  Signed in as {activeUser.fullName}
-                </p>
-                <p className="text-[12px] text-[#707070]">{activeUser.email}</p>
+                <p className="text-[14px] font-semibold text-[#201515]">{activeUser.fullName}</p>
+                <p className="text-[13px] text-[#605d52]">{activeUser.email}</p>
               </div>
               <Link
                 href={getDashboardRoute(activeUser.roles)}
-                className="inline-flex items-center justify-center rounded-[6px] bg-[#3ecf8e] px-3 py-1.5 text-[13px] font-medium leading-none text-[#171717] hover:bg-[#24b47e]"
+                className="rounded-[12px] bg-[#ff4f00] px-4 py-2 text-[14px] font-semibold text-[#fffefb] hover:bg-[#e54600]"
               >
-                Go to Dashboard
+                Dashboard
               </Link>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          {/* Mode Toggle */}
+          <div className="mt-6 grid grid-cols-2 gap-2 rounded-[12px] border border-[#c5c0b1] bg-[#fffefb] p-1">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('login');
+                setError('');
+              }}
+              className={`rounded-[8px] py-2 text-[14px] font-semibold transition-colors ${
+                mode === 'login'
+                  ? 'bg-[#201515] text-[#fffefb]'
+                  : 'text-[#605d52] hover:text-[#201515]'
+              }`}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('register');
+                setError('');
+              }}
+              className={`rounded-[8px] py-2 text-[14px] font-semibold transition-colors ${
+                mode === 'register'
+                  ? 'bg-[#201515] text-[#fffefb]'
+                  : 'text-[#605d52] hover:text-[#201515]'
+              }`}
+            >
+              Create Account
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             {error && (
-              <div className="rounded-[8px] border border-[#dfdfdf] bg-[#1c1c1c] px-3 py-2.5 text-[13px] text-white">
+              <div className="rounded-[12px] bg-[#201515] px-4 py-3 text-[14px] text-[#fffefb]">
                 {error}
               </div>
             )}
 
+            {mode === 'register' && (
+              <div>
+                <label className="block text-[14px] font-semibold text-[#201515]">
+                  Full Name
+                </label>
+                <input
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Aarav Sharma"
+                  className="mt-1.5 w-full rounded-[6px] border border-[#201515] bg-[#fffefb] px-4 py-2.5 text-[16px] text-[#201515] placeholder:text-[#939084]"
+                />
+              </div>
+            )}
+
             <div>
-              <label className="block text-[13px] font-medium text-[#212121]">Email</label>
+              <label className="block text-[14px] font-semibold text-[#201515]">Email</label>
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="student@college.edu"
-                className="mt-1.5 w-full rounded-[6px] border border-[#dfdfdf] bg-white px-3 py-2 text-[16px] text-[#171717] placeholder:text-[#b2b2b2]"
+                placeholder="you@example.com"
+                className="mt-1.5 w-full rounded-[6px] border border-[#201515] bg-[#fffefb] px-4 py-2.5 text-[16px] text-[#201515] placeholder:text-[#939084]"
               />
             </div>
 
             <div>
-              <label className="block text-[13px] font-medium text-[#212121]">Password</label>
+              <label className="block text-[14px] font-semibold text-[#201515]">Password</label>
               <input
                 type="password"
                 required
+                minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="mt-1.5 w-full rounded-[6px] border border-[#dfdfdf] bg-white px-3 py-2 text-[16px] text-[#171717]"
+                className="mt-1.5 w-full rounded-[6px] border border-[#201515] bg-[#fffefb] px-4 py-2.5 text-[16px] text-[#201515]"
               />
             </div>
 
-            <Button type="submit" disabled={loading} className="w-full py-2.5">
-              {loading ? 'Signing in...' : 'Sign In'}
+            <Button type="submit" disabled={loading} className="w-full">
+              {loading
+                ? 'Please wait...'
+                : mode === 'login'
+                  ? 'Sign In'
+                  : 'Create Customer Account'}
             </Button>
           </form>
 
-          <div className="mt-6 border-t border-[#ededed] pt-4 text-center">
-            <p className="text-[13px] text-[#707070]">
-              Accounts are provisioned by your library administrator.
+          <div className="mt-6 border-t border-[#c5c0b1] pt-4 text-[13px] text-[#605d52]">
+            <p>
+              Default Admin: <span className="font-semibold text-[#201515]">admin@showbook.io</span>{' '}
+              / <span className="font-semibold text-[#201515]">Admin@1234</span>
             </p>
-            <div className="mt-3 flex justify-center gap-4 text-[13px] font-medium">
-              <Link href="/dashboard/student" className="text-[#171717] hover:underline">
-                Student Portal
+            <div className="mt-2 flex gap-4 font-semibold text-[#201515]">
+              <Link href="/dashboard/user" className="hover:text-[#ff4f00]">
+                User Portal
               </Link>
-              <Link href="/dashboard/librarian" className="text-[#171717] hover:underline">
-                Librarian Desk
-              </Link>
-              <Link href="/dashboard/admin" className="text-[#171717] hover:underline">
+              <Link href="/dashboard/admin" className="hover:text-[#ff4f00]">
                 Admin Console
               </Link>
             </div>

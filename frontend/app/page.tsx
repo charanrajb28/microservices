@@ -5,105 +5,142 @@ import { Badge, Card } from '@/components/ui';
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-white text-[#171717]">
-      {/* nav-bar-light */}
-      <nav className="sticky top-0 z-20 border-b border-[#ededed] bg-white">
-        <div className="mx-auto flex max-w-[1280px] items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#3ecf8e]" />
-            <span className="text-[16px] font-medium tracking-[-0.32px] text-[#171717]">
-              campuslib
+    <div className="min-h-screen bg-[#fffefb] text-[#201515]">
+      {/* nav-bar */}
+      <nav className="sticky top-0 z-20 border-b border-[#c5c0b1] bg-[#fffefb]">
+        <div className="mx-auto flex max-w-[1280px] items-center justify-between px-6 py-3">
+          <div className="flex items-center gap-2">
+            <span className="inline-block h-3 w-3 rounded-[2px] bg-[#ff4f00]" />
+            <span className="text-[20px] font-bold tracking-[-0.5px] text-[#201515]">
+              showbook
             </span>
           </div>
           <div className="flex items-center gap-4">
             <Link
               href="/login"
-              className="text-[14px] font-medium text-[#171717] hover:underline"
+              className="rounded-[12px] px-4 py-2 text-[16px] font-normal text-[#201515] hover:bg-[#f8f4f0]"
             >
               Sign in
             </Link>
             <Link
               href="/login"
-              className="inline-flex items-center justify-center rounded-[6px] bg-[#3ecf8e] px-4 py-2 text-[14px] font-medium leading-none text-[#171717] transition-colors hover:bg-[#24b47e]"
+              className="inline-flex items-center justify-center rounded-[12px] bg-[#ff4f00] px-6 py-2.5 text-[16px] font-semibold text-[#fffefb] transition-colors hover:bg-[#e54600]"
             >
-              Open Dashboard
+              Book Shows
             </Link>
           </div>
         </div>
       </nav>
 
-      {/* Hero on pure white canvas */}
-      <section className="mx-auto max-w-[1280px] px-6 py-16 sm:py-24">
-        <div className="mx-auto max-w-3xl text-center">
-          <Badge tone="green">Distributed Microservices</Badge>
-          <h1 className="mt-5 text-[36px] font-medium leading-[1.1] tracking-[-1.2px] text-[#171717] sm:text-[64px] sm:tracking-[-1.92px]">
-            Manage your library
-            <br />
-            scale with microservices
-          </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-[18px] font-normal leading-[1.55] text-[#707070]">
-            Search physical holdings, issue and return copies, manage reservation queues, and track
-            fines — backed by isolated PostgreSQL databases and Kafka event streams.
-          </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link
-              href="/login"
-              className="inline-flex items-center justify-center rounded-[6px] bg-[#3ecf8e] px-5 py-2.5 text-[14px] font-medium leading-none text-[#171717] transition-colors hover:bg-[#24b47e]"
-            >
-              Sign In to Portal
-            </Link>
-            <Link
-              href="/login"
-              className="inline-flex items-center justify-center rounded-[6px] border border-[#c7c7c7] bg-white px-5 py-2.5 text-[14px] font-medium leading-none text-[#171717] transition-colors hover:bg-[#fafafa]"
-            >
-              Admin Access
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Feature Cards */}
-      <section className="border-t border-[#ededed] bg-[#fafafa] py-16 sm:py-24">
-        <div className="mx-auto max-w-[1280px] px-6">
-          <h2 className="text-[28px] font-medium leading-[1.2] tracking-[-0.42px] text-[#171717] sm:text-[36px] sm:tracking-[-0.72px]">
-            Built for academic circulation
-          </h2>
-          <div className="mt-8 grid gap-6 md:grid-cols-3">
-            <Card className="p-8">
-              <h3 className="text-[22px] font-medium leading-[1.2] text-[#171717]">
-                Catalog &amp; Physical Copies
-              </h3>
-              <p className="mt-3 text-[16px] font-normal leading-[1.5] text-[#707070]">
-                Title metadata separated from barcoded physical copies with unique accession
-                numbers.
-              </p>
-            </Card>
-            <Card className="p-8">
-              <h3 className="text-[22px] font-medium leading-[1.2] text-[#171717]">
-                Event-Driven Queues
-              </h3>
-              <p className="mt-3 text-[16px] font-normal leading-[1.5] text-[#707070]">
-                Kafka-powered reservation promotions, fine calculations, and transactional outbox
-                delivery.
-              </p>
-            </Card>
-            <div className="rounded-[12px] bg-[#1c1c1c] p-8 text-white shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
-              <h3 className="text-[22px] font-medium leading-[1.2] text-white">
-                Role-Based Portals
-              </h3>
-              <p className="mt-3 text-[16px] font-normal leading-[1.5] text-[#9a9a9a]">
-                Dedicated dashboards for Students, Faculty, Librarians, and Administrators.
-              </p>
+      {/* hero-band */}
+      <section className="mx-auto max-w-[1280px] px-6 py-16 lg:py-20">
+        <div className="grid items-center gap-12 lg:grid-cols-2">
+          <div>
+            <p className="text-[14px] font-medium uppercase leading-[14px] tracking-[1px] text-[#201515]">
+              Valkey Seat Locks + Kafka Payment Saga
+            </p>
+            <h1 className="mt-4 text-[48px] font-medium leading-[48px] text-[#201515] sm:text-[56px] sm:leading-[56px]">
+              Book live shows with zero double-booking
+            </h1>
+            <p className="mt-6 max-w-xl text-[20px] font-normal leading-[30px] tracking-[-0.2px] text-[#605d52]">
+              Reserve seats in real time with atomic 5-minute TTL locks, complete checkout via
+              event-driven payment sagas, and receive instant QR tickets.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link
+                href="/login"
+                className="inline-flex items-center justify-center rounded-[12px] bg-[#ff4f00] px-6 py-3 text-[18px] font-semibold leading-[27px] text-[#fffefb] transition-colors hover:bg-[#e54600]"
+              >
+                Explore Shows
+              </Link>
+              <Link
+                href="/login"
+                className="inline-flex items-center justify-center rounded-[12px] border border-[#201515] bg-[#fffefb] px-6 py-3 text-[18px] font-semibold leading-[27px] text-[#201515] transition-colors hover:bg-[#f8f4f0]"
+              >
+                Admin Console
+              </Link>
             </div>
           </div>
+
+          {/* Warm cream visual card */}
+          <Card variant="cream" className="p-8">
+            <div className="flex items-center justify-between">
+              <Badge tone="orange">Live Concurrency</Badge>
+              <span className="text-[14px] text-[#605d52]">300s TTL Lock</span>
+            </div>
+            <h2 className="mt-5 text-[24px] font-semibold leading-[30px] tracking-[-0.6px] text-[#201515]">
+              How every seat stays protected
+            </h2>
+            <div className="mt-6 space-y-4">
+              <div className="rounded-[12px] border border-[#c5c0b1] bg-[#fffefb] p-4">
+                <p className="text-[14px] font-semibold text-[#201515]">
+                  1. Atomic Seat Lock (Valkey)
+                </p>
+                <p className="mt-1 text-[14px] text-[#605d52]">
+                  Selecting seats acquires an exclusive 5-minute lock so concurrent buyers cannot
+                  claim the same seat.
+                </p>
+              </div>
+              <div className="rounded-[12px] border border-[#c5c0b1] bg-[#fffefb] p-4">
+                <p className="text-[14px] font-semibold text-[#201515]">
+                  2. Saga Payment &amp; Rollback (Kafka)
+                </p>
+                <p className="mt-1 text-[14px] text-[#605d52]">
+                  Confirmed payments generate a Ticket &amp; QR payload; failed payments
+                  automatically release your seat locks.
+                </p>
+              </div>
+            </div>
+          </Card>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-[#ededed] bg-white px-6 py-16 text-[#707070]">
-        <div className="mx-auto flex max-w-[1280px] flex-col justify-between gap-4 text-[13px] leading-[1.45] sm:flex-row">
-          <span>campuslib — College Library Management Platform</span>
-          <span>Admin-provisioned access • JWT + Internal Service Auth</span>
+      {/* content-band-cream */}
+      <section className="bg-[#f8f4f0] py-16">
+        <div className="mx-auto max-w-[1280px] px-6">
+          <p className="text-[14px] font-medium uppercase leading-[14px] tracking-[1px] text-[#201515]">
+            Platform Architecture
+          </p>
+          <h2 className="mt-3 text-[32px] font-medium leading-[36px] tracking-[1px] text-[#201515]">
+            Five isolated services working together
+          </h2>
+          <div className="mt-8 grid gap-6 md:grid-cols-3">
+            <Card variant="outline">
+              <h3 className="text-[24px] font-semibold leading-[30px] tracking-[-0.6px] text-[#201515]">
+                Event &amp; Seat-Locking
+              </h3>
+              <p className="mt-2 text-[16px] leading-[24px] text-[#605d52]">
+                Manages shows, venues, and live seat maps backed by Valkey NX TTL locks and
+                PostgreSQL.
+              </p>
+            </Card>
+            <Card variant="outline">
+              <h3 className="text-[24px] font-semibold leading-[30px] tracking-[-0.6px] text-[#201515]">
+                Booking &amp; QR Tickets
+              </h3>
+              <p className="mt-2 text-[16px] leading-[24px] text-[#605d52]">
+                Coordinates checkout sagas via transactional outbox and issues unique ticket codes
+                with QR payloads.
+              </p>
+            </Card>
+            <Card variant="dark">
+              <h3 className="text-[24px] font-semibold leading-[30px] tracking-[-0.6px] text-[#fffefb]">
+                Payment Saga + DLQ
+              </h3>
+              <p className="mt-2 text-[16px] leading-[24px] text-[#c5c0b1]">
+                Idempotent payment processing with Kafka dead-letter queues and automatic seat
+                compensation on failure.
+              </p>
+            </Card>
+          </div>
+        </div>
+      </section>
+
+      {/* footer */}
+      <footer className="bg-[#201515] px-6 py-12 text-[#f8f4f0]">
+        <div className="mx-auto flex max-w-[1280px] flex-col justify-between gap-4 text-[16px] sm:flex-row">
+          <span>showbook — Event Ticketing &amp; Seat-Locking Platform</span>
+          <span className="text-[#c5c0b1]">Valkey Locks • Kafka Saga • PostgreSQL</span>
         </div>
       </footer>
     </div>

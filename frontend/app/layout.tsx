@@ -4,20 +4,20 @@ import './globals.css';
 
 const inter = Inter({
   subsets: ['latin'],
-  weight: ['400', '500'],
+  weight: ['400', '500', '600', '700'],
   variable: '--font-inter',
   display: 'swap',
 });
 
 export const metadata: Metadata = {
-  title: 'College Library Management Platform',
-  description: 'Distributed Microservices College Library Platform',
+  title: 'ShowBook — Event Ticketing & Seat-Locking Platform',
+  description: 'Microservices Event Ticketing with Valkey Seat Locks and Kafka Payment Sagas',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={inter.variable}>
-      <body className="min-h-screen bg-white font-sans text-[#171717] antialiased selection:bg-[#3ecf8e] selection:text-[#171717]">
+      <body className="min-h-screen bg-[#fffefb] font-sans text-[#201515] antialiased selection:bg-[#ff4f00] selection:text-[#fffefb]">
         {children}
       </body>
     </html>
