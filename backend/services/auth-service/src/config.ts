@@ -1,9 +1,8 @@
+import { resolveDatabaseUrl } from '@college-library/common-utils';
+
 export const config = {
   port: Number(process.env.AUTH_SERVICE_PORT || process.env.PORT || 4001),
-  databaseUrl:
-    process.env.AUTH_DATABASE_URL ||
-    process.env.DATABASE_URL ||
-    'postgresql://postgres:postgres@localhost:5432/auth_db',
+  databaseUrl: resolveDatabaseUrl('AUTH_DATABASE_URL', 'users_db'),
   jwtSecret: process.env.JWT_SECRET || 'dev_jwt_secret_change_in_production_min_32_chars',
   jwtRefreshSecret:
     process.env.JWT_REFRESH_SECRET || 'dev_refresh_secret_change_in_production_min_32_chars',

@@ -1,6 +1,27 @@
 import { Pool, PoolClient, PoolConfig } from 'pg';
 import { StructuredLogger } from '@college-library/logger';
 
+export function resolveDatabaseUrl(serviceEnvKey: string, dbName: string): string {
+  const explicit = process.env[serviceEnvKey];
+  if (explicit && explicit.trim().length > 0) {
+    return explicit.trim();
+  }
+
+  const base = process.env.DATABASE_BASE_URL || process.env.DATABASE_URL;
+  if (base && base.trim().length > 0) {
+    try {
+      const parsed = new URL(base.trim());
+      parsed.pathname = `/${dbName}`;
+      return parsed.toString();
+    } catch {
+      const cleanBase = base.trim().replace(/\/+$/, '');
+      return `${cleanBase}/${dbName}`;
+    }
+  }
+
+  return `postgresql://postgres:postgres@localhost:5432/${dbName}`;
+}
+
 export function buildPgPoolConfig(connectionString: string): PoolConfig {
   const useSsl =
     process.env.DB_SSL === 'true' ||

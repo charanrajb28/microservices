@@ -81,10 +81,7 @@ services:
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev_refresh_secret_change_in_production_min_32_chars}
       INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-dev_internal_service_secret_change_in_production}
       DB_SSL: ${DB_SSL:-false}
-      AUTH_DATABASE_URL: ${AUTH_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/auth_db}
-      EVENT_DATABASE_URL: ${EVENT_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/events_db}
-      BOOKING_DATABASE_URL: ${BOOKING_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/bookings_db}
-      PAYMENT_DATABASE_URL: ${PAYMENT_DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/payments_db}
+      DATABASE_BASE_URL: ${DATABASE_BASE_URL:-postgresql://postgres:postgres@postgres:5432}
       KAFKA_BROKERS: ${KAFKA_BROKERS:-kafka:9092}
       KAFKA_SSL: ${KAFKA_SSL:-false}
       KAFKA_SASL_MECHANISM: ${KAFKA_SASL_MECHANISM:-scram-sha-256}
