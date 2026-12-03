@@ -208,15 +208,16 @@ function TheaterDashboardContent() {
     );
   };
 
-  const selectedSeats = grid.flatMap((row) => {
+  const selectedSeats = grid.flatMap((row, rIdx) => {
     let liveNum = 0;
     return row
       .filter((c) => c.selected)
-      .map((c) => {
+      .map((c, _i) => {
         liveNum += 1;
+        const cIdx = row.indexOf(c);
         return {
-          gridRow: c.gridRow,
-          gridCol: c.gridCol,
+          gridRow: c.gridRow ?? rIdx + 1,
+          gridCol: c.gridCol ?? cIdx + 1,
           rowLabel: c.rowLabel,
           seatNumber: liveNum,
           seatCode: `${c.rowLabel}${liveNum}`,
@@ -559,7 +560,7 @@ function TheaterDashboardContent() {
                                   : "·";
                                 return (
                                   <button
-                                    key={`${cell.gridRow}-${cell.gridCol}`}
+                                    key={`${rowLabel}-col-${cIdx}`}
                                     type="button"
                                     onClick={() =>
                                       handleToggleSeat(originalRowIdx, cIdx)
