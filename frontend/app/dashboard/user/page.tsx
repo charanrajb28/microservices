@@ -1,10 +1,16 @@
-'use client';
+"use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { apiRequest } from '@/lib/api';
-import { useAuth } from '@/hooks/useAuth';
-import { DashboardShell } from '@/components/DashboardShell';
-import { Badge, Button, Card, StatCard } from '@/components/ui';
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { apiRequest } from "@/lib/api";
+import { useAuth } from "@/hooks/useAuth";
+import { DashboardShell, NavItem } from "@/components/DashboardShell";
+import {
+  Badge,
+  Button,
+  Card,
+  CategoryIconTile,
+  StatCard,
+} from "@/components/ui";
 
 interface ShowItem {
   id: string;
@@ -27,7 +33,7 @@ interface SeatItem {
   rowLabel: string;
   seatNumber: number;
   seatCode: string;
-  status: 'AVAILABLE' | 'LOCKED' | 'BOOKED';
+  status: "AVAILABLE" | "LOCKED" | "BOOKED";
   lockedBy: string | null;
   lockedUntil: string | null;
 }
@@ -40,7 +46,7 @@ interface BookingItem {
   seatLabels: string[];
   totalAmount: number;
   currency: string;
-  status: 'PENDING' | 'CONFIRMED' | 'CANCELLED';
+  status: "PENDING" | "CONFIRMED" | "CANCELLED";
   ticketCode: string | null;
   qrPayload: string | null;
   failureReason: string | null;
@@ -58,50 +64,58 @@ interface PaymentItem {
   createdAt: string;
 }
 
-const USER_NAV = [
-  { id: 'shows', label: 'Browse Shows' },
-  { id: 'seatmap', label: 'Seat Map & Checkout' },
-  { id: 'tickets', label: 'My Tickets & QR' },
-  { id: 'payments', label: 'Payment History' },
+const USER_NAV: NavItem[] = [
+  { id: "shows", label: "Browse Shows", shortcut: "1" },
+  { id: "seatmap", label: "Seat Map & Checkout", shortcut: "2" },
+  { id: "tickets", label: "My Tickets & QR", shortcut: "3" },
+  { id: "payments", label: "Payment History", shortcut: "4" },
 ];
 
 export default function UserPortalPage() {
   const { user, loading: authLoading, logout } = useAuth();
-  const [activeSection, setActiveSection] = useState('shows');
+  const [activeSection, setActiveSection] = useState("shows");
   const [shows, setShows] = useState<ShowItem[]>([]);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState("");
   const [selectedShow, setSelectedShow] = useState<ShowItem | null>(null);
   const [seats, setSeats] = useState<SeatItem[]>([]);
   const [selectedSeatIds, setSelectedSeatIds] = useState<string[]>([]);
-  const [simulateOutcome, setSimulateOutcome] = useState<'SUCCESS' | 'FAIL'>('SUCCESS');
+  const [simulateOutcome, setSimulateOutcome] = useState<"SUCCESS" | "FAIL">(
+    "SUCCESS"
+  );
   const [bookings, setBookings] = useState<BookingItem[]>([]);
   const [payments, setPayments] = useState<PaymentItem[]>([]);
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const loadOverview = useCallback(async () => {
     try {
       const [showsRes, bookingsRes, paymentsRes] = await Promise.all([
         apiRequest<ShowItem[]>(`/api/events?q=${encodeURIComponent(query)}`),
-        apiRequest<BookingItem[]>('/api/bookings/my'),
-        apiRequest<PaymentItem[]>('/api/payments/my'),
+        apiRequest<BookingItem[]>("/api/bookings/my"),
+        apiRequest<PaymentItem[]>("/api/payments/my"),
       ]);
       setShows(showsRes.data);
       setBookings(bookingsRes.data);
       setPayments(paymentsRes.data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load portal data');
+      setError(
+        err instanceof Error ? err.message : "Failed to load portal data"
+      );
     }
   }, [query]);
 
   const loadShowSeats = useCallback(async (showId: string) => {
     try {
-      const res = await apiRequest<{ show: ShowItem; seats: SeatItem[] }>(`/api/events/${showId}`);
+      const res = await apiRequest<{ show: ShowItem; seats: SeatItem[] }>(
+        `/api/events/${showId}`
+      );
       setSelectedShow(res.data.show);
       setSeats(res.data.seats);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load seat map');
+      setError(
+        err instanceof Error ? err.message : "Failed to load seat map"
+      );
     }
   }, []);
 
@@ -112,11 +126,18 @@ export default function UserPortalPage() {
   }, [authLoading, user, loadOverview]);
 
   useEffect(() => {
-    if (!authLoading && user && typeof window !== 'undefined') {
-      const showIdParam = new URLSearchParams(window.location.search).get('showId');
+    if (!authLoading && user && typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const showIdParam = params.get("showId");
+      const tabParam = params.get("tab");
       if (showIdParam) {
         void loadShowSeats(showIdParam);
-        setActiveSection('seatmap');
+        setActiveSection("seatmap");
+      } else if (
+        tabParam &&
+        USER_NAV.some((item) => item.id === tabParam)
+      ) {
+        setActiveSection(tabParam);
       }
     }
   }, [authLoading, user, loadShowSeats]);
@@ -131,323 +152,282 @@ export default function UserPortalPage() {
     return Array.from(map.entries());
   }, [seats]);
 
-  const myLockedSeats = useMemo(
-    () => seats.filter((s) => s.status === 'LOCKED' && s.lockedBy === user?.id),
-    [seats, user?.id]
-  );
-
-  if (authLoading || !user) {
-    return (
-      <div className="p-10 text-center text-[16px] text-[#605d52]">Loading portal...</div>
-    );
-  }
-
-  const handleSelectShow = async (show: ShowItem) => {
-    setError('');
-    setMessage('');
-    setSelectedSeatIds([]);
-    await loadShowSeats(show.id);
-    setActiveSection('seatmap');
-  };
-
-  const toggleSeatSelection = (seat: SeatItem) => {
-    if (seat.status === 'BOOKED') return;
-    if (seat.status === 'LOCKED' && seat.lockedBy !== user.id) return;
+  const toggleSeat = (seat: SeatItem) => {
+    if (seat.status === "BOOKED") return;
+    if (seat.status === "LOCKED" && seat.lockedBy !== user?.id) return;
     setSelectedSeatIds((prev) =>
-      prev.includes(seat.id) ? prev.filter((id) => id !== seat.id) : [...prev, seat.id]
+      prev.includes(seat.id)
+        ? prev.filter((id) => id !== seat.id)
+        : [...prev, seat.id]
     );
   };
 
   const handleLockSeats = async () => {
     if (!selectedShow || selectedSeatIds.length === 0) return;
     setBusy(true);
-    setMessage('');
-    setError('');
+    setError("");
+    setMessage("");
     try {
-      const res = await apiRequest<{ ttlSeconds: number; seats: Array<{ seatCode: string }> }>(
-        `/api/events/${selectedShow.id}/lock`,
-        {
-          method: 'POST',
-          body: JSON.stringify({ seatIds: selectedSeatIds }),
-        }
-      );
-      setMessage(
-        `Locked ${res.data.seats.map((s) => s.seatCode).join(', ')} for ${res.data.ttlSeconds}s via Valkey.`
-      );
+      await apiRequest(`/api/events/${selectedShow.id}/lock`, {
+        method: "POST",
+        body: JSON.stringify({ seatIds: selectedSeatIds }),
+      });
+      setMessage("Seats locked via Valkey TTL (120s). Complete checkout below.");
       await loadShowSeats(selectedShow.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not lock seats');
+      setError(err instanceof Error ? err.message : "Failed to lock seats");
     } finally {
       setBusy(false);
     }
   };
 
-  const handleUnlockSeats = async () => {
-    if (!selectedShow) return;
-    const idsToUnlock =
-      myLockedSeats.length > 0 ? myLockedSeats.map((s) => s.id) : selectedSeatIds;
-    if (idsToUnlock.length === 0) return;
+  const handleReleaseLocks = async () => {
+    if (!selectedShow || selectedSeatIds.length === 0) return;
     setBusy(true);
-    setMessage('');
-    setError('');
+    setError("");
+    setMessage("");
     try {
       await apiRequest(`/api/events/${selectedShow.id}/unlock`, {
-        method: 'POST',
-        body: JSON.stringify({ seatIds: idsToUnlock }),
+        method: "POST",
+        body: JSON.stringify({ seatIds: selectedSeatIds }),
       });
       setSelectedSeatIds([]);
-      setMessage('Seat locks released.');
+      setMessage("Released selected seat locks.");
       await loadShowSeats(selectedShow.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not release locks');
+      setError(err instanceof Error ? err.message : "Failed to unlock seats");
     } finally {
       setBusy(false);
     }
   };
 
   const handleCheckout = async () => {
-    if (!selectedShow) return;
-    const seatIds = myLockedSeats.length > 0 ? myLockedSeats.map((s) => s.id) : selectedSeatIds;
-    if (seatIds.length === 0) {
-      setError('Select and lock at least one seat first.');
-      return;
-    }
-
+    if (!selectedShow || selectedSeatIds.length === 0) return;
     setBusy(true);
-    setMessage('');
-    setError('');
+    setError("");
+    setMessage("");
     try {
-      const res = await apiRequest<BookingItem>('/api/bookings', {
-        method: 'POST',
+      const res = await apiRequest<BookingItem>("/api/bookings", {
+        method: "POST",
         body: JSON.stringify({
           showId: selectedShow.id,
-          seatIds,
+          seatIds: selectedSeatIds,
           simulateOutcome,
         }),
       });
-      setMessage(
-        `Booking ${res.data.id.slice(0, 8)} created (PENDING). Processing payment via Kafka Saga...`
-      );
       setSelectedSeatIds([]);
-
-      // Poll briefly so user sees the Saga result (CONFIRMED or CANCELLED)
-      for (let i = 0; i < 6; i++) {
-        await new Promise((r) => setTimeout(r, 1000));
-        const updated = await apiRequest<BookingItem>(`/api/bookings/${res.data.id}`);
-        if (updated.data.status === 'CONFIRMED') {
-          setMessage(`Booking CONFIRMED! Ticket ${updated.data.ticketCode} issued.`);
-          break;
-        }
-        if (updated.data.status === 'CANCELLED') {
-          setError(
-            `Booking CANCELLED (${updated.data.failureReason || 'Payment failed'}). Seat locks released.`
-          );
-          break;
-        }
-      }
-
+      setMessage(
+        `Booking ${res.data.status}: ${
+          res.data.ticketCode
+            ? `Ticket ${res.data.ticketCode} issued`
+            : "Processing via Kafka Saga"
+        }`
+      );
       await Promise.all([loadShowSeats(selectedShow.id), loadOverview()]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Checkout failed');
+      setError(err instanceof Error ? err.message : "Checkout failed");
     } finally {
       setBusy(false);
     }
   };
 
   const handleCancelBooking = async (bookingId: string) => {
-    setMessage('');
-    setError('');
+    setBusy(true);
+    setError("");
+    setMessage("");
     try {
-      await apiRequest(`/api/bookings/${bookingId}/cancel`, { method: 'POST' });
-      setMessage('Booking cancelled and seats released.');
+      await apiRequest(`/api/bookings/${bookingId}/cancel`, {
+        method: "POST",
+      });
+      setMessage("Booking cancelled and seats released.");
       await loadOverview();
       if (selectedShow) await loadShowSeats(selectedShow.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not cancel booking');
+      setError(err instanceof Error ? err.message : "Failed to cancel booking");
+    } finally {
+      setBusy(false);
     }
   };
 
-  const confirmedCount = bookings.filter((b) => b.status === 'CONFIRMED').length;
-  const totalSpent = payments
-    .filter((p) => p.status === 'SUCCEEDED')
-    .reduce((sum, p) => sum + p.amount, 0);
+  if (authLoading || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#07080a] text-[#9c9c9d]">
+        Loading ShowBook portal...
+      </div>
+    );
+  }
 
   return (
     <DashboardShell
       title="User Booking Portal"
+      subtitle="Lock seats in real time with Valkey TTL and manage your QR passes."
+      roleBadge="USER"
       user={user}
-      onLogout={logout}
       navItems={USER_NAV}
       activeSection={activeSection}
       onSelectSection={setActiveSection}
+      onLogout={logout}
     >
+      {/* Top Stats */}
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StatCard label="Live Shows" value={shows.length} />
+        <StatCard
+          label="Confirmed Tickets"
+          value={bookings.filter((b) => b.status === "CONFIRMED").length}
+        />
+        <StatCard label="Payment Records" value={payments.length} />
+      </div>
+
       {message && (
-        <div className="mb-6 rounded-[12px] border border-[#201515] bg-[#f8f4f0] px-5 py-3.5 text-[15px] font-medium text-[#201515]">
+        <div className="mb-4 rounded-[8px] border border-[#59d499]/30 bg-[rgba(89,212,153,0.12)] px-4 py-3 text-[14px] text-[#59d499]">
           {message}
         </div>
       )}
       {error && (
-        <div className="mb-6 rounded-[12px] bg-[#201515] px-5 py-3.5 text-[15px] font-medium text-[#fffefb]">
+        <div className="mb-4 rounded-[8px] border border-[#ff6161]/30 bg-[rgba(255,97,97,0.12)] px-4 py-3 text-[14px] text-[#ff6161]">
           {error}
         </div>
       )}
 
-      {/* Top Stats */}
-      <div className="mb-8 grid gap-4 sm:grid-cols-3">
-        <StatCard label="Live Shows" value={shows.length} />
-        <StatCard label="Confirmed Tickets" value={confirmedCount} featured />
-        <StatCard label="Total Spent" value={`INR ${totalSpent.toFixed(0)}`} />
-      </div>
-
-      {/* Section: Browse Shows */}
-      {activeSection === 'shows' && (
-        <section>
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
-              <p className="text-[14px] font-medium uppercase tracking-[1px] text-[#605d52]">
-                Now On Sale
-              </p>
-              <h2 className="mt-1 text-[32px] font-medium leading-[36px] text-[#201515]">
-                Browse Live Shows
-              </h2>
-            </div>
-            <div className="flex gap-2">
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search title, venue, city..."
-                className="w-64 rounded-[6px] border border-[#201515] bg-[#fffefb] px-4 py-2.5 text-[16px] text-[#201515] placeholder:text-[#939084]"
-              />
-              <Button variant="secondary" size="sm" onClick={loadOverview}>
-                Search
-              </Button>
-            </div>
+      {/* Section 1: Browse Shows */}
+      {activeSection === "shows" && (
+        <div className="space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Filter shows by title, city, or venue..."
+              className="h-10 flex-1 rounded-[8px] border border-[#242728] bg-[#101111] px-3.5 text-[14px] text-[#ffffff] placeholder-[#6a6b6c] focus:border-white/25 focus:outline-none"
+            />
+            <Button variant="tertiary" onClick={() => void loadOverview()}>
+              Refresh
+            </Button>
           </div>
 
-          <div className="mt-6 grid gap-6 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {shows.map((show) => (
-              <Card key={show.id} variant="cream" className="flex flex-col justify-between border border-[#c5c0b1]">
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <Badge tone={show.status === 'ON_SALE' ? 'orange' : 'outline'}>
-                      {show.category} • {show.status}
-                    </Badge>
-                    <span className="text-[14px] font-semibold text-[#201515]">
-                      {show.availableSeats}/{show.totalSeats} seats left
-                    </span>
+              <Card key={show.id} className="p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <CategoryIconTile category={show.category} size="md" />
+                    <div>
+                      <h3 className="text-[16px] font-medium text-[#f4f4f6]">
+                        {show.title}
+                      </h3>
+                      <p className="mt-0.5 text-[13px] text-[#9c9c9d]">
+                        {show.venue} · {show.city}
+                      </p>
+                      <p className="mt-1 text-[12px] text-[#6a6b6c]">
+                        {new Date(show.showTime).toLocaleString()} ·{" "}
+                        {show.availableSeats}/{show.totalSeats} seats ·{" "}
+                        {show.currency} {show.price}
+                      </p>
+                    </div>
                   </div>
-                  <h3 className="mt-4 text-[24px] font-semibold leading-[30px] tracking-[-0.6px] text-[#201515]">
-                    {show.title}
-                  </h3>
-                  {show.description && (
-                    <p className="mt-2 text-[16px] leading-[24px] text-[#605d52]">
-                      {show.description}
-                    </p>
-                  )}
-                  <div className="mt-4 space-y-1 text-[14px] text-[#605d52]">
-                    <p>
-                      <strong className="text-[#201515]">Venue:</strong> {show.venue}, {show.city}
-                    </p>
-                    <p>
-                      <strong className="text-[#201515]">Time:</strong>{' '}
-                      {new Date(show.showTime).toLocaleString()}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-6 flex items-center justify-between border-t border-[#c5c0b1] pt-4">
-                  <span className="text-[20px] font-bold tracking-[-0.5px] text-[#201515]">
-                    {show.currency} {show.price.toFixed(2)}
-                  </span>
                   <Button
-                    disabled={show.status !== 'ON_SALE' || show.availableSeats === 0}
-                    onClick={() => handleSelectShow(show)}
+                    size="sm"
+                    variant="primary"
+                    onClick={() => {
+                      void loadShowSeats(show.id);
+                      setSelectedSeatIds([]);
+                      setActiveSection("seatmap");
+                    }}
                   >
                     Select Seats
                   </Button>
                 </div>
               </Card>
             ))}
-            {shows.length === 0 && (
-              <Card variant="cream" className="col-span-full text-center">
-                <p className="text-[18px] text-[#605d52]">No shows found matching your search.</p>
-              </Card>
-            )}
           </div>
-        </section>
+        </div>
       )}
 
-      {/* Section: Seat Map & Checkout */}
-      {activeSection === 'seatmap' && (
-        <section>
+      {/* Section 2: Seat Map & Checkout */}
+      {activeSection === "seatmap" && (
+        <div className="space-y-6">
           {!selectedShow ? (
-            <Card variant="cream" className="text-center">
-              <h2 className="text-[24px] font-semibold text-[#201515]">No show selected</h2>
-              <p className="mt-2 text-[16px] text-[#605d52]">
-                Choose a show from Browse Shows to open its live seat map.
+            <Card>
+              <p className="text-[15px] text-[#cdcdcd]">
+                Select a show first to view its live seat map.
               </p>
-              <div className="mt-5">
-                <Button onClick={() => setActiveSection('shows')}>Browse Shows</Button>
-              </div>
+              <Button
+                className="mt-4"
+                variant="primary"
+                onClick={() => setActiveSection("shows")}
+              >
+                Browse Shows
+              </Button>
             </Card>
           ) : (
-            <div className="grid gap-6 lg:grid-cols-3">
-              {/* Seat Map Grid */}
-              <Card variant="outline" className="lg:col-span-2">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#c5c0b1] pb-4">
+            <>
+              <Card elevated>
+                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                   <div>
-                    <p className="text-[12px] font-medium uppercase tracking-[1px] text-[#939084]">
-                      Interactive Seat Map
-                    </p>
-                    <h2 className="mt-1 text-[24px] font-semibold tracking-[-0.6px] text-[#201515]">
+                    <Badge tone="neutral">{selectedShow.category}</Badge>
+                    <h2 className="mt-2 text-[20px] font-medium text-[#f4f4f6]">
                       {selectedShow.title}
                     </h2>
+                    <p className="text-[13px] text-[#9c9c9d]">
+                      {selectedShow.venue}, {selectedShow.city} ·{" "}
+                      {selectedShow.currency} {selectedShow.price} per seat
+                    </p>
                   </div>
                   <Button
-                    variant="tertiary"
                     size="sm"
-                    onClick={() => loadShowSeats(selectedShow.id)}
+                    variant="tertiary"
+                    onClick={() => void loadShowSeats(selectedShow.id)}
                   >
-                    Refresh Map
+                    Sync Seat Map
                   </Button>
                 </div>
+              </Card>
 
-                {/* Stage indicator */}
-                <div className="mt-5 rounded-[6px] bg-[#201515] py-2 text-center text-[12px] font-medium uppercase tracking-[1px] text-[#fffefb]">
-                  Stage / Screen
+              <Card>
+                <div className="mb-6 rounded-[6px] border border-[#242728] bg-[#101111] py-2 text-center text-[12px] tracking-[2px] text-[#9c9c9d] uppercase">
+                  Stage / Screen This Way
                 </div>
 
-                <div className="mt-6 space-y-3 overflow-x-auto">
+                <div className="space-y-3 overflow-x-auto pb-2">
                   {seatsByRow.map(([rowLabel, rowSeats]) => (
-                    <div key={rowLabel} className="flex items-center gap-3">
-                      <span className="w-6 text-[14px] font-bold text-[#605d52]">{rowLabel}</span>
+                    <div key={rowLabel} className="flex items-center gap-2">
+                      <span className="w-6 text-[12px] font-medium text-[#9c9c9d]">
+                        {rowLabel}
+                      </span>
                       <div className="flex flex-wrap gap-2">
                         {rowSeats.map((seat) => {
-                          const isMineLocked =
-                            seat.status === 'LOCKED' && seat.lockedBy === user.id;
-                          const isOtherLocked =
-                            seat.status === 'LOCKED' && seat.lockedBy !== user.id;
                           const isSelected = selectedSeatIds.includes(seat.id);
+                          const isMine =
+                            seat.status === "LOCKED" &&
+                            seat.lockedBy === user.id;
+                          const isOtherLock =
+                            seat.status === "LOCKED" &&
+                            seat.lockedBy !== user.id;
+                          const isBooked = seat.status === "BOOKED";
 
-                          let btnStyle =
-                            'bg-[#f8f4f0] text-[#201515] border border-[#c5c0b1] hover:border-[#201515]';
-                          if (seat.status === 'BOOKED') {
-                            btnStyle = 'bg-[#c5c0b1] text-[#605d52] border border-[#c5c0b1] cursor-not-allowed';
-                          } else if (isOtherLocked) {
-                            btnStyle = 'bg-[#201515] text-[#c5c0b1] border border-[#201515] cursor-not-allowed';
-                          } else if (isMineLocked) {
-                            btnStyle = 'bg-[#ff4f00] text-[#fffefb] border border-[#ff4f00]';
+                          let cls =
+                            "border-[#242728] bg-[#101111] text-[#f4f4f6] hover:border-white/30";
+                          if (isBooked) {
+                            cls =
+                              "border-[#242728] bg-[#18191a] text-[#434345] cursor-not-allowed";
+                          } else if (isOtherLock) {
+                            cls =
+                              "border-[#ffc533]/40 bg-[rgba(255,197,51,0.12)] text-[#ffc533] cursor-not-allowed";
                           } else if (isSelected) {
-                            btnStyle = 'bg-[#201515] text-[#fffefb] border border-[#201515]';
+                            cls =
+                              "border-[#ffffff] bg-[#ffffff] text-[#000000] font-medium";
+                          } else if (isMine) {
+                            cls =
+                              "border-[#59d499]/50 bg-[rgba(89,212,153,0.15)] text-[#59d499]";
                           }
 
                           return (
                             <button
                               key={seat.id}
                               type="button"
-                              disabled={seat.status === 'BOOKED' || isOtherLocked}
-                              onClick={() => toggleSeatSelection(seat)}
-                              className={`h-10 w-12 rounded-[6px] text-[13px] font-semibold transition-colors ${btnStyle}`}
+                              disabled={isBooked || isOtherLock}
+                              onClick={() => toggleSeat(seat)}
+                              className={`h-9 w-11 rounded-[6px] border text-[12px] transition-colors cursor-pointer ${cls}`}
                             >
                               {seat.seatCode}
                             </button>
@@ -458,211 +438,171 @@ export default function UserPortalPage() {
                   ))}
                 </div>
 
-                {/* Legend */}
-                <div className="mt-6 flex flex-wrap gap-4 border-t border-[#c5c0b1] pt-4 text-[13px] text-[#605d52]">
-                  <span>Available (Cream)</span>
-                  <span>Selected (Coffee)</span>
-                  <span className="font-semibold text-[#ff4f00]">Locked by You (Orange)</span>
-                  <span>Locked by Others / Booked</span>
-                </div>
-              </Card>
-
-              {/* Checkout & Saga Controls */}
-              <Card variant="cream" className="border border-[#c5c0b1]">
-                <h3 className="text-[20px] font-bold tracking-[-0.5px] text-[#201515]">
-                  Checkout Summary
-                </h3>
-                <div className="mt-4 space-y-2 border-b border-[#c5c0b1] pb-4 text-[15px]">
-                  <p>
-                    <span className="text-[#605d52]">Selected:</span>{' '}
-                    <strong className="text-[#201515]">{selectedSeatIds.length}</strong>
-                  </p>
-                  <p>
-                    <span className="text-[#605d52]">Active Valkey Locks:</span>{' '}
-                    <strong className="text-[#ff4f00]">
-                      {myLockedSeats.map((s) => s.seatCode).join(', ') || 'None'}
-                    </strong>
-                  </p>
-                  <p>
-                    <span className="text-[#605d52]">Total:</span>{' '}
-                    <strong className="text-[#201515]">
-                      {selectedShow.currency}{' '}
-                      {(
-                        (myLockedSeats.length || selectedSeatIds.length) * selectedShow.price
-                      ).toFixed(2)}
-                    </strong>
-                  </p>
-                </div>
-
-                <div className="mt-4 space-y-3">
-                  <Button
-                    variant="secondary"
-                    className="w-full"
-                    disabled={busy || selectedSeatIds.length === 0}
-                    onClick={handleLockSeats}
-                  >
-                    1. Lock Seats (Valkey 5m TTL)
-                  </Button>
-
-                  <Button
-                    variant="tertiary"
-                    className="w-full"
-                    disabled={busy || (myLockedSeats.length === 0 && selectedSeatIds.length === 0)}
-                    onClick={handleUnlockSeats}
-                  >
-                    Release Seat Locks
-                  </Button>
-
-                  <div className="pt-2">
-                    <label className="block text-[13px] font-semibold text-[#201515]">
-                      Payment Saga Simulation
-                    </label>
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#242728] pt-5">
+                  <div className="flex flex-wrap items-center gap-3 text-[13px] text-[#cdcdcd]">
+                    <span>
+                      Selected:{" "}
+                      <strong className="text-[#ffffff]">
+                        {selectedSeatIds.length}
+                      </strong>
+                    </span>
+                    <span>·</span>
+                    <span>
+                      Total:{" "}
+                      <strong className="text-[#ffffff]">
+                        {selectedShow.currency}{" "}
+                        {(selectedSeatIds.length * selectedShow.price).toFixed(
+                          2
+                        )}
+                      </strong>
+                    </span>
                     <select
                       value={simulateOutcome}
-                      onChange={(e) => setSimulateOutcome(e.target.value as 'SUCCESS' | 'FAIL')}
-                      className="mt-1.5 w-full rounded-[6px] border border-[#201515] bg-[#fffefb] px-3 py-2 text-[14px] text-[#201515]"
+                      onChange={(e) =>
+                        setSimulateOutcome(
+                          e.target.value as "SUCCESS" | "FAIL"
+                        )
+                      }
+                      className="h-8 rounded-[6px] border border-[#242728] bg-[#101111] px-2.5 text-[12px] text-[#f4f4f6]"
                     >
-                      <option value="SUCCESS">Simulate Payment Success</option>
-                      <option value="FAIL">Simulate Payment Failure (Saga Rollback)</option>
+                      <option value="SUCCESS">Simulate Payment: SUCCESS</option>
+                      <option value="FAIL">
+                        Simulate Payment: FAIL (Saga Rollback)
+                      </option>
                     </select>
                   </div>
 
-                  <Button
-                    className="w-full"
-                    disabled={busy || myLockedSeats.length === 0}
-                    onClick={handleCheckout}
-                  >
-                    2. Confirm &amp; Pay
-                  </Button>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="tertiary"
+                      disabled={busy || selectedSeatIds.length === 0}
+                      onClick={() => void handleLockSeats()}
+                    >
+                      1. Lock Seats
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      disabled={busy || selectedSeatIds.length === 0}
+                      onClick={() => void handleReleaseLocks()}
+                    >
+                      Release
+                    </Button>
+                    <Button
+                      variant="primary"
+                      disabled={busy || selectedSeatIds.length === 0}
+                      onClick={() => void handleCheckout()}
+                    >
+                      2. Confirm &amp; Pay
+                    </Button>
+                  </div>
                 </div>
               </Card>
-            </div>
+            </>
           )}
-        </section>
+        </div>
       )}
 
-      {/* Section: My Tickets & QR */}
-      {activeSection === 'tickets' && (
-        <section>
-          <h2 className="text-[32px] font-medium leading-[36px] text-[#201515]">
-            My Tickets &amp; QR Passes
-          </h2>
-          <div className="mt-6 grid gap-6 md:grid-cols-2">
-            {bookings.map((b) => (
-              <Card
-                key={b.id}
-                variant={b.status === 'CONFIRMED' ? 'dark' : 'cream'}
-                className={b.status === 'CONFIRMED' ? '' : 'border border-[#c5c0b1]'}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <Badge tone={b.status === 'CONFIRMED' ? 'orange' : 'outline'}>
-                    {b.status}
-                  </Badge>
-                  <span
-                    className={`text-[14px] font-semibold ${
-                      b.status === 'CONFIRMED' ? 'text-[#f8f4f0]' : 'text-[#201515]'
-                    }`}
-                  >
-                    {b.currency} {b.totalAmount.toFixed(2)}
-                  </span>
-                </div>
-                <h3 className="mt-3 text-[22px] font-semibold">{b.showTitle}</h3>
-                <p
-                  className={`mt-1 text-[14px] ${
-                    b.status === 'CONFIRMED' ? 'text-[#c5c0b1]' : 'text-[#605d52]'
-                  }`}
-                >
-                  Seats: {b.seatLabels.join(', ')}
-                </p>
-
-                {b.ticketCode && (
-                  <div className="mt-4 rounded-[8px] border border-[#605d52] bg-[#2f2a26] p-3.5">
-                    <p className="text-[12px] uppercase tracking-[1px] text-[#c5c0b1]">
-                      Ticket Code
+      {/* Section 3: My Tickets & QR */}
+      {activeSection === "tickets" && (
+        <div className="space-y-4">
+          {bookings.length === 0 ? (
+            <Card>
+              <p className="text-[14px] text-[#9c9c9d]">
+                You have no bookings yet.
+              </p>
+            </Card>
+          ) : (
+            bookings.map((b) => (
+              <Card key={b.id} className="p-5">
+                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-[16px] font-medium text-[#f4f4f6]">
+                        {b.showTitle}
+                      </h3>
+                      <Badge
+                        tone={
+                          b.status === "CONFIRMED"
+                            ? "green"
+                            : b.status === "CANCELLED"
+                            ? "red"
+                            : "yellow"
+                        }
+                      >
+                        {b.status}
+                      </Badge>
+                    </div>
+                    <p className="mt-1 text-[13px] text-[#9c9c9d]">
+                      Seats: {b.seatLabels.join(", ")} · {b.currency}{" "}
+                      {b.totalAmount}
                     </p>
-                    <p className="mt-1 font-mono text-[18px] font-bold text-[#ff4f00]">
-                      {b.ticketCode}
-                    </p>
-                    {b.qrPayload && (
-                      <p className="mt-2 break-all font-mono text-[11px] text-[#c5c0b1]">
-                        QR: {b.qrPayload}
+                    {b.ticketCode && (
+                      <p className="mt-1 text-[12px] text-[#57c1ff]">
+                        Ticket Code: {b.ticketCode}
+                      </p>
+                    )}
+                    {b.failureReason && (
+                      <p className="mt-1 text-[12px] text-[#ff6161]">
+                        Reason: {b.failureReason}
                       </p>
                     )}
                   </div>
-                )}
 
-                {b.failureReason && (
-                  <p className="mt-3 text-[13px] font-medium text-[#ff4f00]">
-                    Reason: {b.failureReason}
-                  </p>
-                )}
-
-                {b.status !== 'CANCELLED' && (
-                  <div className="mt-5">
+                  {b.status !== "CANCELLED" && (
                     <Button
-                      variant="tertiary"
                       size="sm"
-                      onClick={() => handleCancelBooking(b.id)}
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => void handleCancelBooking(b.id)}
                     >
                       Cancel Booking
                     </Button>
-                  </div>
-                )}
+                  )}
+                </div>
               </Card>
-            ))}
-            {bookings.length === 0 && (
-              <Card variant="cream" className="col-span-full text-center">
-                <p className="text-[16px] text-[#605d52]">No bookings yet.</p>
-              </Card>
-            )}
-          </div>
-        </section>
+            ))
+          )}
+        </div>
       )}
 
-      {/* Section: Payment History */}
-      {activeSection === 'payments' && (
-        <section>
-          <h2 className="text-[32px] font-medium leading-[36px] text-[#201515]">
-            Payment History
-          </h2>
-          <div className="mt-6 overflow-x-auto rounded-[12px] border border-[#201515] bg-[#fffefb]">
-            <table className="w-full text-left text-[15px]">
-              <thead className="border-b border-[#201515] bg-[#f8f4f0] text-[13px] uppercase tracking-[0.5px] text-[#605d52]">
-                <tr>
-                  <th className="px-4 py-3">Transaction Ref</th>
-                  <th className="px-4 py-3">Booking</th>
-                  <th className="px-4 py-3">Amount</th>
-                  <th className="px-4 py-3">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#c5c0b1]">
-                {payments.map((p) => (
-                  <tr key={p.id}>
-                    <td className="px-4 py-3 font-mono text-[13px]">
-                      {p.transactionRef || '—'}
-                    </td>
-                    <td className="px-4 py-3 font-mono text-[13px]">{p.bookingId.slice(0, 8)}</td>
-                    <td className="px-4 py-3 font-semibold tabular-nums">
-                      {p.currency} {p.amount.toFixed(2)}
-                    </td>
-                    <td className="px-4 py-3">
-                      <Badge tone={p.status === 'SUCCEEDED' ? 'orange' : 'dark'}>
-                        {p.status}
-                      </Badge>
-                    </td>
-                  </tr>
-                ))}
-                {payments.length === 0 && (
-                  <tr>
-                    <td colSpan={4} className="px-4 py-6 text-center text-[#605d52]">
-                      No payments recorded yet.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
+      {/* Section 4: Payment History */}
+      {activeSection === "payments" && (
+        <div className="space-y-3">
+          {payments.length === 0 ? (
+            <Card>
+              <p className="text-[14px] text-[#9c9c9d]">
+                No payment transactions yet.
+              </p>
+            </Card>
+          ) : (
+            payments.map((p) => (
+              <Card key={p.id} className="p-4">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-[14px] font-medium text-[#f4f4f6]">
+                      {p.currency} {p.amount}
+                    </p>
+                    <p className="text-[12px] text-[#9c9c9d]">
+                      Ref: {p.transactionRef || p.bookingId} ·{" "}
+                      {new Date(p.createdAt).toLocaleString()}
+                    </p>
+                  </div>
+                  <Badge
+                    tone={
+                      p.status === "SUCCEEDED"
+                        ? "green"
+                        : p.status === "FAILED"
+                        ? "red"
+                        : "yellow"
+                    }
+                  >
+                    {p.status}
+                  </Badge>
+                </div>
+              </Card>
+            ))
+          )}
+        </div>
       )}
     </DashboardShell>
   );

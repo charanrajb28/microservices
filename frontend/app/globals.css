@@ -1,17 +1,23 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
-@layer base {
-  body {
-    background-color: #fffefb;
-    color: #201515;
-  }
+:root {
+  --canvas: #f5f5f7;
+  --surface: #ffffff;
+  --surface-muted: #f8fafc;
+  --border: #e5e7eb;
+  --ink: #111827;
+  --body: #4b5563;
+  --mute: #6b7280;
+  --primary: #f84464;
+  --primary-hover: #e11d48;
+  --on-primary: #ffffff;
+}
 
-  input:focus,
-  select:focus,
-  textarea:focus {
-    outline: none;
-    border-color: #ff4f00;
-  }
+html,
+body {
+  background-color: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }

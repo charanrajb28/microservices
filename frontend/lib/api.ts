@@ -1,68 +1,60 @@
-export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+export const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
 export interface AuthUser {
   id: string;
   email: string;
   fullName: string;
-  usnOrEmployeeId: string | null;
-  department: string | null;
-  phone: string | null;
-  semester: number | null;
   roles: string[];
-  status: string;
 }
 
-const ACCESS_KEY = 'clms_access_token';
-const REFRESH_KEY = 'clms_refresh_token';
-const USER_KEY = 'clms_user';
-
-export function getStoredAuth(): {
-  accessToken: string | null;
-  refreshToken: string | null;
-  user: AuthUser | null;
-} {
-  if (typeof window === 'undefined') {
-    return { accessToken: null, refreshToken: null, user: null };
-  }
-  const accessToken = localStorage.getItem(ACCESS_KEY);
-  const refreshToken = localStorage.getItem(REFRESH_KEY);
-  const userRaw = localStorage.getItem(USER_KEY);
-  return {
-    accessToken,
-    refreshToken,
-    user: userRaw ? (JSON.parse(userRaw) as AuthUser) : null,
-  };
-}
-
-export function setStoredAuth(data: {
+export interface StoredAuth {
   accessToken: string;
   refreshToken: string;
   user: AuthUser;
-}) {
-  localStorage.setItem(ACCESS_KEY, data.accessToken);
-  localStorage.setItem(REFRESH_KEY, data.refreshToken);
-  localStorage.setItem(USER_KEY, JSON.stringify(data.user));
 }
 
-export function clearStoredAuth() {
-  localStorage.removeItem(ACCESS_KEY);
-  localStorage.removeItem(REFRESH_KEY);
-  localStorage.removeItem(USER_KEY);
+const AUTH_STORAGE_KEY = "showbook_auth";
+
+export function getStoredAuth(): StoredAuth | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as StoredAuth;
+  } catch {
+    return null;
+  }
 }
 
-export async function apiRequest<T = unknown>(
+export function setStoredAuth(auth: StoredAuth): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(auth));
+}
+
+export function clearStoredAuth(): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(AUTH_STORAGE_KEY);
+}
+
+interface ApiEnvelope<T> {
+  success: boolean;
+  data: T;
+  error?: { message?: string; code?: string };
+}
+
+export async function apiRequest<T>(
   path: string,
   options: RequestInit = {},
   retryOnAuth = true
-): Promise<{ success: boolean; data: T; meta?: Record<string, unknown> }> {
-  const { accessToken, refreshToken } = getStoredAuth();
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    ...(options.headers as Record<string, string>),
-  };
-
-  if (accessToken) {
-    headers.Authorization = `Bearer ${accessToken}`;
+): Promise<ApiEnvelope<T>> {
+  const auth = getStoredAuth();
+  const headers = new Headers(options.headers || {});
+  if (!headers.has("Content-Type") && options.body) {
+    headers.set("Content-Type", "application/json");
+  }
+  if (auth?.accessToken) {
+    headers.set("Authorization", `Bearer ${auth.accessToken}`);
   }
 
   const res = await fetch(`${API_URL}${path}`, {
@@ -70,25 +62,25 @@ export async function apiRequest<T = unknown>(
     headers,
   });
 
-  if (res.status === 401 && retryOnAuth && refreshToken) {
+  if (res.status === 401 && retryOnAuth && auth?.refreshToken) {
     const refreshRes = await fetch(`${API_URL}/api/auth/refresh`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken }),
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refreshToken: auth.refreshToken }),
     });
-
     if (refreshRes.ok) {
-      const refreshed = await refreshRes.json();
-      setStoredAuth(refreshed.data);
-      return apiRequest<T>(path, options, false);
-    } else {
-      clearStoredAuth();
+      const refreshJson = (await refreshRes.json()) as ApiEnvelope<StoredAuth>;
+      if (refreshJson.success && refreshJson.data?.accessToken) {
+        setStoredAuth(refreshJson.data);
+        return apiRequest<T>(path, options, false);
+      }
     }
+    clearStoredAuth();
   }
 
-  const json = await res.json();
+  const json = (await res.json()) as ApiEnvelope<T>;
   if (!res.ok || !json.success) {
-    throw new Error(json?.error?.message || `Request failed (${res.status})`);
+    throw new Error(json.error?.message || `Request failed (${res.status})`);
   }
   return json;
 }

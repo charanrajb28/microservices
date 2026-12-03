@@ -1,45 +1,43 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { AuthUser, clearStoredAuth, getStoredAuth, apiRequest } from '../lib/api';
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { AuthUser, clearStoredAuth, getStoredAuth } from "@/lib/api";
 
-export function useAuth(requiredRoles?: string[]) {
+export function useAuth(requiredRole?: "ADMIN" | "USER") {
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const { accessToken, user: storedUser } = getStoredAuth();
-    if (!accessToken || !storedUser) {
-      router.replace('/login');
+    const stored = getStoredAuth();
+    if (!stored?.accessToken || !stored.user) {
+      setLoading(false);
+      router.replace("/login");
       return;
     }
 
-    if (requiredRoles && !storedUser.roles.some((r) => requiredRoles.includes(r))) {
-      const primary = storedUser.roles[0];
-      if (primary === 'ADMIN') router.replace('/dashboard/admin');
-      else router.replace('/dashboard/user');
+    const isAdmin = stored.user.roles.includes("ADMIN");
+    if (requiredRole === "ADMIN" && !isAdmin) {
+      router.replace("/dashboard/user");
+      setLoading(false);
+      return;
+    }
+    if (requiredRole === "USER" && isAdmin) {
+      router.replace("/dashboard/admin");
+      setLoading(false);
       return;
     }
 
-    setUser(storedUser);
+    setUser(stored.user);
     setLoading(false);
-  }, [router, requiredRoles]);
+  }, [requiredRole, router]);
 
-  const logout = async () => {
-    const { refreshToken } = getStoredAuth();
-    try {
-      await apiRequest('/api/auth/logout', {
-        method: 'POST',
-        body: JSON.stringify({ refreshToken }),
-      });
-    } catch {
-      // ignore
-    }
+  const logout = useCallback(() => {
     clearStoredAuth();
-    router.replace('/login');
-  };
+    setUser(null);
+    router.replace("/login");
+  }, [router]);
 
-  return { user, setUser, loading, logout };
+  return { user, loading, logout };
 }

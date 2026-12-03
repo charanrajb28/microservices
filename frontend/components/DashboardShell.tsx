@@ -1,126 +1,154 @@
-'use client';
+"use client";
 
-import React from 'react';
-import Link from 'next/link';
-import { AuthUser } from '../lib/api';
-import { Badge, Button } from './ui';
+import React, { useState } from "react";
+import Link from "next/link";
+import { AuthUser } from "@/lib/api";
+import { Navbar } from "@/components/Navbar";
+import { Badge, Button } from "@/components/ui";
 
-export interface SidebarNavItem {
+export interface NavItem {
   id: string;
   label: string;
 }
 
+interface DashboardShellProps {
+  title: string;
+  subtitle: string;
+  roleBadge: "USER" | "ADMIN";
+  user: AuthUser;
+  navItems: NavItem[];
+  activeSection: string;
+  onSelectSection: (id: string) => void;
+  onLogout: () => void;
+  children: React.ReactNode;
+}
+
 export function DashboardShell({
   title,
+  subtitle,
+  roleBadge,
   user,
-  onLogout,
-  navItems = [],
+  navItems,
   activeSection,
   onSelectSection,
+  onLogout,
   children,
-}: {
-  title: string;
-  user: AuthUser;
-  onLogout: () => void;
-  navItems?: SidebarNavItem[];
-  activeSection?: string;
-  onSelectSection?: (id: string) => void;
-  children: React.ReactNode;
-}) {
-  const isAdmin = user.roles.includes('ADMIN');
+}: DashboardShellProps) {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-[#fffefb] text-[#201515]">
-      <header className="sticky top-0 z-20 border-b border-[#c5c0b1] bg-[#fffefb]">
-        <div className="mx-auto flex max-w-[1280px] items-center justify-between px-6 py-3">
-          <div className="flex items-center gap-4">
-            <Link href="/" className="text-[20px] font-bold tracking-[-0.5px] text-[#201515]">
-              ShowBook
-            </Link>
-            <span className="hidden h-4 w-px bg-[#c5c0b1] sm:inline-block" />
-            <h1 className="hidden text-[16px] font-normal text-[#605d52] sm:block">{title}</h1>
-          </div>
+    <div className="min-h-screen flex flex-col bg-[#f5f5f7] text-[#111827]">
+      <Navbar />
 
-          <div className="flex items-center gap-3">
-            <div className="hidden items-center gap-2 sm:flex">
-              <span className="text-[16px] font-medium text-[#201515]">{user.fullName}</span>
-              {user.roles.map((r) => (
-                <Badge key={r} tone={r === 'ADMIN' ? 'orange' : 'cream'}>
-                  {r}
-                </Badge>
-              ))}
-            </div>
-            <Button variant="tertiary" size="sm" onClick={onLogout}>
-              Logout
-            </Button>
+      <div className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col md:flex-row">
+        {/* Mobile section bar */}
+        <div className="flex items-center justify-between border-b border-[#e5e7eb] bg-white px-4 py-3 md:hidden">
+          <div>
+            <p className="text-[14px] font-semibold text-[#111827]">{title}</p>
+            <p className="text-[12px] text-[#6b7280]">{user.email}</p>
           </div>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setSidebarOpen((p) => !p)}
+          >
+            {sidebarOpen ? "Close Menu" : "Portal Menu"}
+          </Button>
         </div>
-      </header>
 
-      <div className="mx-auto flex max-w-[1280px] flex-col lg:flex-row">
-        <aside className="border-b border-[#c5c0b1] bg-[#f8f4f0] px-4 py-5 lg:min-h-[calc(100vh-65px)] lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r lg:px-4 lg:py-6">
-          {navItems.length > 0 && (
-            <div>
-              <p className="px-3 text-[12px] font-medium uppercase tracking-[1px] text-[#939084]">
-                Navigation
-              </p>
-              <nav className="mt-2.5 flex flex-wrap gap-1.5 lg:flex-col">
-                {navItems.map((item) => {
-                  const isActive = activeSection === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => onSelectSection?.(item.id)}
-                      className={`flex items-center gap-2.5 rounded-[6px] px-3 py-2.5 text-left text-[15px] transition-colors ${
-                        isActive
-                          ? 'border border-[#201515] bg-[#fffefb] font-semibold text-[#201515]'
-                          : 'border border-transparent font-normal text-[#605d52] hover:bg-[#fffefb] hover:text-[#201515]'
-                      }`}
-                    >
-                      <span
-                        className={`h-2 w-2 rounded-full ${
-                          isActive ? 'bg-[#ff4f00]' : 'bg-[#c5c0b1]'
-                        }`}
-                      />
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
-              </nav>
+        {/* Left Light Sidebar */}
+        <aside
+          className={`${
+            sidebarOpen ? "block" : "hidden"
+          } w-full shrink-0 border-b border-[#e5e7eb] bg-white p-4 md:block md:w-64 md:border-b-0 md:border-r`}
+        >
+          <div className="mb-5 rounded-xl border border-[#e5e7eb] bg-[#f8fafc] p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate text-[14px] font-semibold text-[#111827]">
+                {user.fullName}
+              </span>
+              <Badge tone={roleBadge === "ADMIN" ? "blue" : "green"}>
+                {roleBadge}
+              </Badge>
             </div>
-          )}
-
-          <div className="mt-6 hidden border-t border-[#c5c0b1] pt-5 lg:block">
-            <p className="px-3 text-[12px] font-medium uppercase tracking-[1px] text-[#939084]">
-              Portals
+            <p className="mt-1 truncate text-[12px] text-[#6b7280]">
+              {user.email}
             </p>
-            <div className="mt-2 flex flex-col gap-1 text-[15px]">
+          </div>
+
+          <p className="mb-2 px-2 text-[11px] font-semibold tracking-wider text-[#6b7280] uppercase">
+            Menu
+          </p>
+          <nav className="space-y-1">
+            {navItems.map((item) => {
+              const active = item.id === activeSection;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectSection(item.id);
+                    setSidebarOpen(false);
+                  }}
+                  className={`flex w-full items-center rounded-lg px-3 py-2 text-left text-[14px] font-medium transition-colors cursor-pointer ${
+                    active
+                      ? "bg-[#fff1f2] text-[#e11d48]"
+                      : "text-[#4b5563] hover:bg-[#f3f4f6] hover:text-[#111827]"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="mt-6 border-t border-[#e5e7eb] pt-4">
+            <p className="mb-2 px-2 text-[11px] font-semibold tracking-wider text-[#6b7280] uppercase">
+              Quick Links
+            </p>
+            <div className="space-y-1">
               <Link
                 href="/"
-                className="rounded-[6px] px-3 py-2 text-[#605d52] hover:bg-[#fffefb] hover:text-[#201515]"
+                className="block rounded-lg px-3 py-1.5 text-[13px] font-medium text-[#4b5563] hover:bg-[#f3f4f6] hover:text-[#111827]"
               >
-                Movies &amp; Shows Home
+                ← Movies &amp; Shows Home
               </Link>
-              <Link
-                href="/dashboard/user"
-                className="rounded-[6px] px-3 py-2 text-[#605d52] hover:bg-[#fffefb] hover:text-[#201515]"
-              >
-                User Booking Portal
-              </Link>
-              {isAdmin && (
+              {roleBadge === "ADMIN" ? (
+                <Link
+                  href="/dashboard/user"
+                  className="block rounded-lg px-3 py-1.5 text-[13px] font-medium text-[#4b5563] hover:bg-[#f3f4f6] hover:text-[#111827]"
+                >
+                  Customer Booking View
+                </Link>
+              ) : (
                 <Link
                   href="/dashboard/admin"
-                  className="rounded-[6px] px-3 py-2 text-[#605d52] hover:bg-[#fffefb] hover:text-[#201515]"
+                  className="block rounded-lg px-3 py-1.5 text-[13px] font-medium text-[#4b5563] hover:bg-[#f3f4f6] hover:text-[#111827]"
                 >
-                  Admin Console
+                  Admin Portal
                 </Link>
               )}
+              <button
+                type="button"
+                onClick={onLogout}
+                className="w-full rounded-lg px-3 py-1.5 text-left text-[13px] font-medium text-[#dc2626] hover:bg-[#fef2f2] cursor-pointer"
+              >
+                Sign out
+              </button>
             </div>
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1 px-6 py-8 lg:px-10">{children}</main>
+        {/* Main Workspace */}
+        <main className="flex-1 px-4 py-8 sm:px-8">
+          <div className="mb-6 border-b border-[#e5e7eb] pb-5">
+            <h1 className="text-[24px] font-semibold tracking-tight text-[#111827]">
+              {title}
+            </h1>
+            <p className="mt-1 text-[14px] text-[#6b7280]">{subtitle}</p>
+          </div>
+          {children}
+        </main>
       </div>
     </div>
   );
