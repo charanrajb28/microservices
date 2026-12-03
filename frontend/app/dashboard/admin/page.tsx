@@ -211,6 +211,7 @@ export default function AdminPortalPage() {
                 onChange={(e) => setShowForm({ ...showForm, category: e.target.value })}
                 className="rounded-[6px] border border-[#201515] bg-[#fffefb] px-4 py-2.5 text-[16px] text-[#201515]"
               >
+                <option value="MOVIES">Movie</option>
                 <option value="CONCERT">Concert</option>
                 <option value="TECH">Tech Summit</option>
                 <option value="COMEDY">Comedy</option>

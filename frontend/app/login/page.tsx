@@ -66,11 +66,11 @@ export default function LoginPage() {
     <div className="min-h-screen bg-[#fffefb] text-[#201515]">
       <nav className="border-b border-[#c5c0b1] bg-[#fffefb]">
         <div className="mx-auto flex max-w-[1280px] items-center justify-between px-6 py-3">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="inline-block h-3 w-3 rounded-[2px] bg-[#ff4f00]" />
-            <span className="text-[20px] font-bold tracking-[-0.5px] text-[#201515]">
-              showbook
-            </span>
+          <Link
+            href="/"
+            className="text-[20px] font-bold tracking-[-0.5px] text-[#201515]"
+          >
+            ShowBook
           </Link>
           <div className="flex items-center gap-3">
             <Link

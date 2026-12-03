@@ -111,6 +111,16 @@ export default function UserPortalPage() {
     }
   }, [authLoading, user, loadOverview]);
 
+  useEffect(() => {
+    if (!authLoading && user && typeof window !== 'undefined') {
+      const showIdParam = new URLSearchParams(window.location.search).get('showId');
+      if (showIdParam) {
+        void loadShowSeats(showIdParam);
+        setActiveSection('seatmap');
+      }
+    }
+  }, [authLoading, user, loadShowSeats]);
+
   const seatsByRow = useMemo(() => {
     const map = new Map<string, SeatItem[]>();
     for (const seat of seats) {
