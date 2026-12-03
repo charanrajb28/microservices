@@ -4,13 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { DashboardShell, NavItem } from "@/components/DashboardShell";
-import {
-  Badge,
-  Button,
-  Card,
-  CategoryIconTile,
-  StatCard,
-} from "@/components/ui";
+import { Badge, Button, Card, StatCard } from "@/components/ui";
 
 interface ShowItem {
   id: string;
@@ -65,10 +59,10 @@ interface PaymentItem {
 }
 
 const USER_NAV: NavItem[] = [
-  { id: "shows", label: "Browse Shows", shortcut: "1" },
-  { id: "seatmap", label: "Seat Map & Checkout", shortcut: "2" },
-  { id: "tickets", label: "My Tickets & QR", shortcut: "3" },
-  { id: "payments", label: "Payment History", shortcut: "4" },
+  { id: "shows", label: "Browse Shows" },
+  { id: "seatmap", label: "Seat Map & Checkout" },
+  { id: "tickets", label: "My Tickets & E-Pass" },
+  { id: "payments", label: "Payment History" },
 ];
 
 export default function UserPortalPage() {
@@ -133,10 +127,7 @@ export default function UserPortalPage() {
       if (showIdParam) {
         void loadShowSeats(showIdParam);
         setActiveSection("seatmap");
-      } else if (
-        tabParam &&
-        USER_NAV.some((item) => item.id === tabParam)
-      ) {
+      } else if (tabParam && USER_NAV.some((item) => item.id === tabParam)) {
         setActiveSection(tabParam);
       }
     }
@@ -172,7 +163,7 @@ export default function UserPortalPage() {
         method: "POST",
         body: JSON.stringify({ seatIds: selectedSeatIds }),
       });
-      setMessage("Seats locked via Valkey TTL (120s). Complete checkout below.");
+      setMessage("Seats locked for 120 seconds. Complete payment below.");
       await loadShowSeats(selectedShow.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to lock seats");
@@ -217,10 +208,8 @@ export default function UserPortalPage() {
       });
       setSelectedSeatIds([]);
       setMessage(
-        `Booking ${res.data.status}: ${
-          res.data.ticketCode
-            ? `Ticket ${res.data.ticketCode} issued`
-            : "Processing via Kafka Saga"
+        `Booking ${res.data.status}${
+          res.data.ticketCode ? ` — Ticket ${res.data.ticketCode} issued` : ""
         }`
       );
       await Promise.all([loadShowSeats(selectedShow.id), loadOverview()]);
@@ -251,7 +240,7 @@ export default function UserPortalPage() {
 
   if (authLoading || !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#07080a] text-[#9c9c9d]">
+      <div className="flex min-h-screen items-center justify-center bg-[#f5f5f7] text-[#6b7280]">
         Loading ShowBook portal...
       </div>
     );
@@ -259,8 +248,8 @@ export default function UserPortalPage() {
 
   return (
     <DashboardShell
-      title="User Booking Portal"
-      subtitle="Lock seats in real time with Valkey TTL and manage your QR passes."
+      title="Customer Booking Portal"
+      subtitle="Browse shows, lock your seats in real time, and manage your digital tickets."
       roleBadge="USER"
       user={user}
       navItems={USER_NAV}
@@ -268,23 +257,23 @@ export default function UserPortalPage() {
       onSelectSection={setActiveSection}
       onLogout={logout}
     >
-      {/* Top Stats */}
+      {/* Top KPI Summary */}
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard label="Live Shows" value={shows.length} />
+        <StatCard label="Available Shows" value={shows.length} />
         <StatCard
           label="Confirmed Tickets"
           value={bookings.filter((b) => b.status === "CONFIRMED").length}
         />
-        <StatCard label="Payment Records" value={payments.length} />
+        <StatCard label="Payment Transactions" value={payments.length} />
       </div>
 
       {message && (
-        <div className="mb-4 rounded-[8px] border border-[#59d499]/30 bg-[rgba(89,212,153,0.12)] px-4 py-3 text-[14px] text-[#59d499]">
+        <div className="mb-4 rounded-xl border border-[#a7f3d0] bg-[#ecfdf5] px-4 py-3 text-[14px] font-medium text-[#065f46]">
           {message}
         </div>
       )}
       {error && (
-        <div className="mb-4 rounded-[8px] border border-[#ff6161]/30 bg-[rgba(255,97,97,0.12)] px-4 py-3 text-[14px] text-[#ff6161]">
+        <div className="mb-4 rounded-xl border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-[14px] font-medium text-[#dc2626]">
           {error}
         </div>
       )}
@@ -297,34 +286,40 @@ export default function UserPortalPage() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filter shows by title, city, or venue..."
-              className="h-10 flex-1 rounded-[8px] border border-[#242728] bg-[#101111] px-3.5 text-[14px] text-[#ffffff] placeholder-[#6a6b6c] focus:border-white/25 focus:outline-none"
+              placeholder="Search shows by title, city, or venue..."
+              className="h-10 flex-1 rounded-lg border border-[#d1d5db] bg-white px-3.5 text-[14px] text-[#111827] placeholder-[#9ca3af] focus:border-[#f84464] focus:outline-none"
             />
-            <Button variant="tertiary" onClick={() => void loadOverview()}>
+            <Button variant="outline" onClick={() => void loadOverview()}>
               Refresh
             </Button>
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {shows.map((show) => (
-              <Card key={show.id} className="p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
-                    <CategoryIconTile category={show.category} size="md" />
-                    <div>
-                      <h3 className="text-[16px] font-medium text-[#f4f4f6]">
-                        {show.title}
-                      </h3>
-                      <p className="mt-0.5 text-[13px] text-[#9c9c9d]">
-                        {show.venue} · {show.city}
-                      </p>
-                      <p className="mt-1 text-[12px] text-[#6a6b6c]">
-                        {new Date(show.showTime).toLocaleString()} ·{" "}
-                        {show.availableSeats}/{show.totalSeats} seats ·{" "}
-                        {show.currency} {show.price}
-                      </p>
+              <Card key={show.id} className="p-5">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <Badge tone="rose">{show.category}</Badge>
+                      <span className="text-[12px] text-[#6b7280]">
+                        {show.city}
+                      </span>
                     </div>
+                    <h3 className="mt-2 text-[17px] font-semibold text-[#111827]">
+                      {show.title}
+                    </h3>
+                    <p className="mt-0.5 text-[13px] text-[#4b5563]">
+                      {show.venue}
+                    </p>
+                    <p className="mt-1 text-[12px] text-[#6b7280]">
+                      {new Date(show.showTime).toLocaleString()} ·{" "}
+                      {show.availableSeats}/{show.totalSeats} seats ·{" "}
+                      <strong className="text-[#111827]">
+                        {show.currency} {show.price}
+                      </strong>
+                    </p>
                   </div>
+
                   <Button
                     size="sm"
                     variant="primary"
@@ -348,8 +343,8 @@ export default function UserPortalPage() {
         <div className="space-y-6">
           {!selectedShow ? (
             <Card>
-              <p className="text-[15px] text-[#cdcdcd]">
-                Select a show first to view its live seat map.
+              <p className="text-[15px] text-[#4b5563]">
+                Select a movie or show first to open its seat map.
               </p>
               <Button
                 className="mt-4"
@@ -361,37 +356,59 @@ export default function UserPortalPage() {
             </Card>
           ) : (
             <>
-              <Card elevated>
+              <Card>
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                   <div>
-                    <Badge tone="neutral">{selectedShow.category}</Badge>
-                    <h2 className="mt-2 text-[20px] font-medium text-[#f4f4f6]">
+                    <Badge tone="rose">{selectedShow.category}</Badge>
+                    <h2 className="mt-2 text-[20px] font-bold text-[#111827]">
                       {selectedShow.title}
                     </h2>
-                    <p className="text-[13px] text-[#9c9c9d]">
+                    <p className="text-[13px] text-[#4b5563]">
                       {selectedShow.venue}, {selectedShow.city} ·{" "}
-                      {selectedShow.currency} {selectedShow.price} per seat
+                      {selectedShow.currency} {selectedShow.price} per ticket
                     </p>
                   </div>
                   <Button
                     size="sm"
-                    variant="tertiary"
+                    variant="outline"
                     onClick={() => void loadShowSeats(selectedShow.id)}
                   >
-                    Sync Seat Map
+                    Refresh Seat Map
                   </Button>
                 </div>
               </Card>
 
               <Card>
-                <div className="mb-6 rounded-[6px] border border-[#242728] bg-[#101111] py-2 text-center text-[12px] tracking-[2px] text-[#9c9c9d] uppercase">
-                  Stage / Screen This Way
+                {/* Theater Screen */}
+                <div className="mb-6 rounded-lg border border-[#e5e7eb] bg-[#f8fafc] py-2.5 text-center text-[12px] font-semibold tracking-widest text-[#6b7280] uppercase">
+                  All eyes this way please — Screen / Stage
                 </div>
 
+                {/* Legend */}
+                <div className="mb-6 flex flex-wrap items-center gap-4 text-[12px] text-[#4b5563]">
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-4 w-4 rounded border border-[#10b981] bg-white" />
+                    Available
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-4 w-4 rounded bg-[#10b981]" />
+                    Selected
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-4 w-4 rounded border border-[#f59e0b] bg-[#fef3c7]" />
+                    Locked
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-4 w-4 rounded bg-[#e5e7eb]" />
+                    Sold / Booked
+                  </span>
+                </div>
+
+                {/* Seat Rows */}
                 <div className="space-y-3 overflow-x-auto pb-2">
                   {seatsByRow.map(([rowLabel, rowSeats]) => (
-                    <div key={rowLabel} className="flex items-center gap-2">
-                      <span className="w-6 text-[12px] font-medium text-[#9c9c9d]">
+                    <div key={rowLabel} className="flex items-center gap-2.5">
+                      <span className="w-6 text-[13px] font-semibold text-[#6b7280]">
                         {rowLabel}
                       </span>
                       <div className="flex flex-wrap gap-2">
@@ -406,19 +423,19 @@ export default function UserPortalPage() {
                           const isBooked = seat.status === "BOOKED";
 
                           let cls =
-                            "border-[#242728] bg-[#101111] text-[#f4f4f6] hover:border-white/30";
+                            "border-[#10b981] bg-white text-[#065f46] hover:bg-[#ecfdf5]";
                           if (isBooked) {
                             cls =
-                              "border-[#242728] bg-[#18191a] text-[#434345] cursor-not-allowed";
+                              "border-[#e5e7eb] bg-[#e5e7eb] text-[#9ca3af] cursor-not-allowed";
                           } else if (isOtherLock) {
                             cls =
-                              "border-[#ffc533]/40 bg-[rgba(255,197,51,0.12)] text-[#ffc533] cursor-not-allowed";
+                              "border-[#f59e0b] bg-[#fef3c7] text-[#b45309] cursor-not-allowed";
                           } else if (isSelected) {
                             cls =
-                              "border-[#ffffff] bg-[#ffffff] text-[#000000] font-medium";
+                              "border-[#059669] bg-[#10b981] text-white font-semibold";
                           } else if (isMine) {
                             cls =
-                              "border-[#59d499]/50 bg-[rgba(89,212,153,0.15)] text-[#59d499]";
+                              "border-[#3b82f6] bg-[#eff6ff] text-[#1d4ed8] font-medium";
                           }
 
                           return (
@@ -427,7 +444,7 @@ export default function UserPortalPage() {
                               type="button"
                               disabled={isBooked || isOtherLock}
                               onClick={() => toggleSeat(seat)}
-                              className={`h-9 w-11 rounded-[6px] border text-[12px] transition-colors cursor-pointer ${cls}`}
+                              className={`h-9 w-11 rounded-md border text-[12px] transition-colors cursor-pointer ${cls}`}
                             >
                               {seat.seatCode}
                             </button>
@@ -438,18 +455,19 @@ export default function UserPortalPage() {
                   ))}
                 </div>
 
-                <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#242728] pt-5">
-                  <div className="flex flex-wrap items-center gap-3 text-[13px] text-[#cdcdcd]">
+                {/* Checkout Bar */}
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#e5e7eb] pt-5">
+                  <div className="flex flex-wrap items-center gap-3 text-[14px] text-[#374151]">
                     <span>
-                      Selected:{" "}
-                      <strong className="text-[#ffffff]">
+                      Selected Seats:{" "}
+                      <strong className="text-[#111827]">
                         {selectedSeatIds.length}
                       </strong>
                     </span>
                     <span>·</span>
                     <span>
                       Total:{" "}
-                      <strong className="text-[#ffffff]">
+                      <strong className="text-[#111827]">
                         {selectedShow.currency}{" "}
                         {(selectedSeatIds.length * selectedShow.price).toFixed(
                           2
@@ -463,25 +481,25 @@ export default function UserPortalPage() {
                           e.target.value as "SUCCESS" | "FAIL"
                         )
                       }
-                      className="h-8 rounded-[6px] border border-[#242728] bg-[#101111] px-2.5 text-[12px] text-[#f4f4f6]"
+                      className="h-9 rounded-lg border border-[#d1d5db] bg-white px-3 text-[12px] text-[#111827]"
                     >
-                      <option value="SUCCESS">Simulate Payment: SUCCESS</option>
+                      <option value="SUCCESS">Payment: SUCCESS</option>
                       <option value="FAIL">
-                        Simulate Payment: FAIL (Saga Rollback)
+                        Payment: FAIL (Test Rollback)
                       </option>
                     </select>
                   </div>
 
                   <div className="flex flex-wrap gap-2">
                     <Button
-                      variant="tertiary"
+                      variant="outline"
                       disabled={busy || selectedSeatIds.length === 0}
                       onClick={() => void handleLockSeats()}
                     >
-                      1. Lock Seats
+                      1. Lock Seats (120s)
                     </Button>
                     <Button
-                      variant="secondary"
+                      variant="ghost"
                       disabled={busy || selectedSeatIds.length === 0}
                       onClick={() => void handleReleaseLocks()}
                     >
@@ -502,13 +520,13 @@ export default function UserPortalPage() {
         </div>
       )}
 
-      {/* Section 3: My Tickets & QR */}
+      {/* Section 3: My Tickets & E-Pass */}
       {activeSection === "tickets" && (
         <div className="space-y-4">
           {bookings.length === 0 ? (
             <Card>
-              <p className="text-[14px] text-[#9c9c9d]">
-                You have no bookings yet.
+              <p className="text-[14px] text-[#6b7280]">
+                You have no bookings yet. Browse shows to book your first ticket!
               </p>
             </Card>
           ) : (
@@ -517,7 +535,7 @@ export default function UserPortalPage() {
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="text-[16px] font-medium text-[#f4f4f6]">
+                      <h3 className="text-[16px] font-semibold text-[#111827]">
                         {b.showTitle}
                       </h3>
                       <Badge
@@ -526,23 +544,23 @@ export default function UserPortalPage() {
                             ? "green"
                             : b.status === "CANCELLED"
                             ? "red"
-                            : "yellow"
+                            : "amber"
                         }
                       >
                         {b.status}
                       </Badge>
                     </div>
-                    <p className="mt-1 text-[13px] text-[#9c9c9d]">
-                      Seats: {b.seatLabels.join(", ")} · {b.currency}{" "}
-                      {b.totalAmount}
+                    <p className="mt-1 text-[13px] text-[#4b5563]">
+                      Seats: <strong>{b.seatLabels.join(", ")}</strong> ·{" "}
+                      {b.currency} {b.totalAmount}
                     </p>
                     {b.ticketCode && (
-                      <p className="mt-1 text-[12px] text-[#57c1ff]">
-                        Ticket Code: {b.ticketCode}
+                      <p className="mt-1 text-[12px] font-medium text-[#2563eb]">
+                        E-Pass Ticket Code: {b.ticketCode}
                       </p>
                     )}
                     {b.failureReason && (
-                      <p className="mt-1 text-[12px] text-[#ff6161]">
+                      <p className="mt-1 text-[12px] text-[#dc2626]">
                         Reason: {b.failureReason}
                       </p>
                     )}
@@ -570,8 +588,8 @@ export default function UserPortalPage() {
         <div className="space-y-3">
           {payments.length === 0 ? (
             <Card>
-              <p className="text-[14px] text-[#9c9c9d]">
-                No payment transactions yet.
+              <p className="text-[14px] text-[#6b7280]">
+                No payment transactions recorded yet.
               </p>
             </Card>
           ) : (
@@ -579,10 +597,10 @@ export default function UserPortalPage() {
               <Card key={p.id} className="p-4">
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <p className="text-[14px] font-medium text-[#f4f4f6]">
+                    <p className="text-[15px] font-semibold text-[#111827]">
                       {p.currency} {p.amount}
                     </p>
-                    <p className="text-[12px] text-[#9c9c9d]">
+                    <p className="text-[12px] text-[#6b7280]">
                       Ref: {p.transactionRef || p.bookingId} ·{" "}
                       {new Date(p.createdAt).toLocaleString()}
                     </p>
@@ -593,7 +611,7 @@ export default function UserPortalPage() {
                         ? "green"
                         : p.status === "FAILED"
                         ? "red"
-                        : "yellow"
+                        : "amber"
                     }
                   >
                     {p.status}

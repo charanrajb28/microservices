@@ -68,22 +68,22 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#07080a] text-[#f4f4f6]">
+    <div className="min-h-screen flex flex-col bg-[#f5f5f7] text-[#111827]">
       <Navbar />
 
-      <main className="mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center px-4 py-16">
+      <main className="mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center px-4 py-14">
         <Card>
-          <div className="mb-6 flex items-center gap-2 rounded-[8px] border border-[#242728] bg-[#101111] p-1">
+          <div className="mb-6 flex items-center gap-1 rounded-lg bg-[#f3f4f6] p-1">
             <button
               type="button"
               onClick={() => {
                 setMode("login");
                 setError("");
               }}
-              className={`flex-1 rounded-[6px] py-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
+              className={`flex-1 rounded-md py-2 text-[13px] font-semibold transition-colors cursor-pointer ${
                 mode === "login"
-                  ? "bg-[#18191a] text-[#ffffff]"
-                  : "text-[#9c9c9d] hover:text-[#ffffff]"
+                  ? "bg-white text-[#111827] shadow-xs"
+                  : "text-[#6b7280] hover:text-[#111827]"
               }`}
             >
               Sign In
@@ -94,29 +94,29 @@ export default function LoginPage() {
                 setMode("register");
                 setError("");
               }}
-              className={`flex-1 rounded-[6px] py-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
+              className={`flex-1 rounded-md py-2 text-[13px] font-semibold transition-colors cursor-pointer ${
                 mode === "register"
-                  ? "bg-[#18191a] text-[#ffffff]"
-                  : "text-[#9c9c9d] hover:text-[#ffffff]"
+                  ? "bg-white text-[#111827] shadow-xs"
+                  : "text-[#6b7280] hover:text-[#111827]"
               }`}
             >
               Create Account
             </button>
           </div>
 
-          <h1 className="text-[22px] font-medium text-[#f4f4f6]">
+          <h1 className="text-[22px] font-bold text-[#111827]">
             {mode === "login"
-              ? "Sign in to ShowBook"
+              ? "Welcome back to ShowBook"
               : "Create your ShowBook account"}
           </h1>
-          <p className="mt-1 text-[14px] text-[#9c9c9d]">
+          <p className="mt-1 text-[14px] text-[#6b7280]">
             {mode === "login"
-              ? "Access seat locking, QR passes, and booking history."
-              : "Register as a customer to lock seats and book live shows."}
+              ? "Sign in to lock seats, book tickets, and view your E-Passes."
+              : "Register as a customer to book movies, concerts, and live events."}
           </p>
 
           {error && (
-            <div className="mt-4 rounded-[8px] border border-[#ff6161]/30 bg-[rgba(255,97,97,0.12)] px-3.5 py-2.5 text-[13px] text-[#ff6161]">
+            <div className="mt-4 rounded-lg border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-[13px] text-[#dc2626]">
               {error}
             </div>
           )}
@@ -124,7 +124,7 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             {mode === "register" && (
               <div>
-                <label className="mb-1.5 block text-[13px] font-medium text-[#cdcdcd]">
+                <label className="mb-1.5 block text-[13px] font-medium text-[#374151]">
                   Full Name
                 </label>
                 <input
@@ -133,13 +133,13 @@ export default function LoginPage() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Samiksha Rao"
-                  className="h-9 w-full rounded-[8px] border border-[#242728] bg-[#101111] px-3 text-[14px] text-[#ffffff] placeholder-[#6a6b6c] focus:border-white/25 focus:outline-none"
+                  className="h-10 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827] placeholder-[#9ca3af] focus:border-[#f84464] focus:outline-none"
                 />
               </div>
             )}
 
             <div>
-              <label className="mb-1.5 block text-[13px] font-medium text-[#cdcdcd]">
+              <label className="mb-1.5 block text-[13px] font-medium text-[#374151]">
                 Email Address
               </label>
               <input
@@ -148,12 +148,12 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="h-9 w-full rounded-[8px] border border-[#242728] bg-[#101111] px-3 text-[14px] text-[#ffffff] placeholder-[#6a6b6c] focus:border-white/25 focus:outline-none"
+                className="h-10 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827] placeholder-[#9ca3af] focus:border-[#f84464] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-[13px] font-medium text-[#cdcdcd]">
+              <label className="mb-1.5 block text-[13px] font-medium text-[#374151]">
                 Password
               </label>
               <input
@@ -163,13 +163,13 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="h-9 w-full rounded-[8px] border border-[#242728] bg-[#101111] px-3 text-[14px] text-[#ffffff] placeholder-[#6a6b6c] focus:border-white/25 focus:outline-none"
+                className="h-10 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827] placeholder-[#9ca3af] focus:border-[#f84464] focus:outline-none"
               />
             </div>
 
             {mode === "register" && (
               <div>
-                <label className="mb-1.5 block text-[13px] font-medium text-[#cdcdcd]">
+                <label className="mb-1.5 block text-[13px] font-medium text-[#374151]">
                   Phone (Optional)
                 </label>
                 <input
@@ -177,7 +177,7 @@ export default function LoginPage() {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+91 98765 43210"
-                  className="h-9 w-full rounded-[8px] border border-[#242728] bg-[#101111] px-3 text-[14px] text-[#ffffff] placeholder-[#6a6b6c] focus:border-white/25 focus:outline-none"
+                  className="h-10 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827] placeholder-[#9ca3af] focus:border-[#f84464] focus:outline-none"
                 />
               </div>
             )}
@@ -191,11 +191,13 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <div className="mt-6 border-t border-[#242728] pt-4 text-[12px] text-[#9c9c9d]">
-            <p className="font-medium text-[#cdcdcd]">Default Admin Account</p>
+          <div className="mt-6 rounded-lg border border-[#e5e7eb] bg-[#f8fafc] p-3.5 text-[12px] text-[#4b5563]">
+            <p className="font-semibold text-[#111827]">
+              Default Admin Credentials
+            </p>
             <p className="mt-1">
-              Email: <code className="text-[#f4f4f6]">admin@showbook.local</code>{" "}
-              · Password: <code className="text-[#f4f4f6]">Admin@123</code>
+              Email: <span className="font-medium">admin@showbook.local</span> ·
+              Password: <span className="font-medium">Admin@123</span>
             </p>
           </div>
         </Card>

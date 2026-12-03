@@ -39,10 +39,10 @@ interface PaymentStats {
 }
 
 const ADMIN_NAV: NavItem[] = [
-  { id: "overview", label: "Overview", shortcut: "1" },
-  { id: "create", label: "Publish Show / Movie", shortcut: "2" },
-  { id: "shows", label: "Manage Inventory", shortcut: "3" },
-  { id: "bookings", label: "Bookings Audit", shortcut: "4" },
+  { id: "overview", label: "Overview" },
+  { id: "create", label: "Publish Show / Movie" },
+  { id: "shows", label: "Manage Inventory" },
+  { id: "bookings", label: "Bookings Audit" },
 ];
 
 export default function AdminPortalPage() {
@@ -142,16 +142,16 @@ export default function AdminPortalPage() {
 
   if (authLoading || !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#07080a] text-[#9c9c9d]">
-        Loading Admin Studio...
+      <div className="flex min-h-screen items-center justify-center bg-[#f5f5f7] text-[#6b7280]">
+        Loading Admin Portal...
       </div>
     );
   }
 
   return (
     <DashboardShell
-      title="Admin Studio"
-      subtitle="Publish movies & live shows, manage seat inventory, and monitor Saga revenue."
+      title="Admin Portal"
+      subtitle="Publish movies & live shows, manage seat inventory, and audit bookings."
       roleBadge="ADMIN"
       user={user}
       navItems={ADMIN_NAV}
@@ -160,12 +160,12 @@ export default function AdminPortalPage() {
       onLogout={logout}
     >
       {message && (
-        <div className="mb-4 rounded-[8px] border border-[#59d499]/30 bg-[rgba(89,212,153,0.12)] px-4 py-3 text-[14px] text-[#59d499]">
+        <div className="mb-4 rounded-xl border border-[#a7f3d0] bg-[#ecfdf5] px-4 py-3 text-[14px] font-medium text-[#065f46]">
           {message}
         </div>
       )}
       {error && (
-        <div className="mb-4 rounded-[8px] border border-[#ff6161]/30 bg-[rgba(255,97,97,0.12)] px-4 py-3 text-[14px] text-[#ff6161]">
+        <div className="mb-4 rounded-xl border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-[14px] font-medium text-[#dc2626]">
           {error}
         </div>
       )}
@@ -187,7 +187,7 @@ export default function AdminPortalPage() {
 
       {activeSection === "create" && (
         <Card>
-          <h2 className="text-[18px] font-medium text-[#f4f4f6]">
+          <h2 className="text-[18px] font-bold text-[#111827]">
             Publish Movie or Live Show
           </h2>
           <form
@@ -202,7 +202,7 @@ export default function AdminPortalPage() {
               onChange={(e) =>
                 setShowForm({ ...showForm, title: e.target.value })
               }
-              className="h-9 rounded-[8px] border border-[#242728] bg-[#101111] px-3 text-[14px] text-[#ffffff] placeholder-[#6a6b6c]"
+              className="h-10 rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827] placeholder-[#9ca3af]"
             />
 
             <select
@@ -210,7 +210,7 @@ export default function AdminPortalPage() {
               onChange={(e) =>
                 setShowForm({ ...showForm, category: e.target.value })
               }
-              className="h-9 rounded-[8px] border border-[#242728] bg-[#101111] px-3 text-[14px] text-[#ffffff]"
+              className="h-10 rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
             >
               <option value="MOVIES">Movie</option>
               <option value="CONCERT">Concert</option>
@@ -227,7 +227,7 @@ export default function AdminPortalPage() {
               onChange={(e) =>
                 setShowForm({ ...showForm, venue: e.target.value })
               }
-              className="h-9 rounded-[8px] border border-[#242728] bg-[#101111] px-3 text-[14px] text-[#ffffff] placeholder-[#6a6b6c]"
+              className="h-10 rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827] placeholder-[#9ca3af]"
             />
 
             <input
@@ -238,7 +238,7 @@ export default function AdminPortalPage() {
               onChange={(e) =>
                 setShowForm({ ...showForm, city: e.target.value })
               }
-              className="h-9 rounded-[8px] border border-[#242728] bg-[#101111] px-3 text-[14px] text-[#ffffff] placeholder-[#6a6b6c]"
+              className="h-10 rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827] placeholder-[#9ca3af]"
             />
 
             <input
@@ -248,7 +248,7 @@ export default function AdminPortalPage() {
               onChange={(e) =>
                 setShowForm({ ...showForm, showTime: e.target.value })
               }
-              className="h-9 rounded-[8px] border border-[#242728] bg-[#101111] px-3 text-[14px] text-[#ffffff]"
+              className="h-10 rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
             />
 
             <input
@@ -260,7 +260,7 @@ export default function AdminPortalPage() {
               onChange={(e) =>
                 setShowForm({ ...showForm, price: Number(e.target.value) })
               }
-              className="h-9 rounded-[8px] border border-[#242728] bg-[#101111] px-3 text-[14px] text-[#ffffff]"
+              className="h-10 rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
             />
 
             <input
@@ -268,12 +268,12 @@ export default function AdminPortalPage() {
               type="number"
               min={1}
               max={12}
-              placeholder="Rows"
+              placeholder="Rows (1-12)"
               value={showForm.rows}
               onChange={(e) =>
                 setShowForm({ ...showForm, rows: Number(e.target.value) })
               }
-              className="h-9 rounded-[8px] border border-[#242728] bg-[#101111] px-3 text-[14px] text-[#ffffff]"
+              className="h-10 rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
             />
 
             <input
@@ -281,7 +281,7 @@ export default function AdminPortalPage() {
               type="number"
               min={2}
               max={20}
-              placeholder="Seats per Row"
+              placeholder="Seats per Row (2-20)"
               value={showForm.seatsPerRow}
               onChange={(e) =>
                 setShowForm({
@@ -289,7 +289,7 @@ export default function AdminPortalPage() {
                   seatsPerRow: Number(e.target.value),
                 })
               }
-              className="h-9 rounded-[8px] border border-[#242728] bg-[#101111] px-3 text-[14px] text-[#ffffff]"
+              className="h-10 rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
             />
 
             <div className="md:col-span-2">
@@ -308,17 +308,15 @@ export default function AdminPortalPage() {
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="text-[16px] font-medium text-[#f4f4f6]">
+                    <h3 className="text-[16px] font-semibold text-[#111827]">
                       {s.title}
                     </h3>
-                    <Badge tone="neutral">{s.category}</Badge>
-                    <Badge
-                      tone={s.status === "ON_SALE" ? "green" : "yellow"}
-                    >
+                    <Badge tone="rose">{s.category}</Badge>
+                    <Badge tone={s.status === "ON_SALE" ? "green" : "amber"}>
                       {s.status}
                     </Badge>
                   </div>
-                  <p className="mt-1 text-[13px] text-[#9c9c9d]">
+                  <p className="mt-1 text-[13px] text-[#4b5563]">
                     {s.venue}, {s.city} · {s.availableSeats}/{s.totalSeats}{" "}
                     seats available · {s.currency} {s.price}
                   </p>
@@ -328,7 +326,7 @@ export default function AdminPortalPage() {
                   value={s.status}
                   disabled={busy}
                   onChange={(e) => void handleStatusChange(s.id, e.target.value)}
-                  className="h-8 rounded-[6px] border border-[#242728] bg-[#101111] px-2.5 text-[12px] text-[#f4f4f6]"
+                  className="h-9 rounded-lg border border-[#d1d5db] bg-white px-3 text-[13px] font-medium text-[#111827]"
                 >
                   <option value="UPCOMING">UPCOMING</option>
                   <option value="ON_SALE">ON_SALE</option>
@@ -347,10 +345,10 @@ export default function AdminPortalPage() {
             <Card key={b.id} className="p-4">
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <p className="text-[14px] font-medium text-[#f4f4f6]">
+                  <p className="text-[14px] font-semibold text-[#111827]">
                     {b.showTitle} · {b.userEmail}
                   </p>
-                  <p className="text-[12px] text-[#9c9c9d]">
+                  <p className="text-[12px] text-[#6b7280]">
                     Seats: {b.seatLabels.join(", ")} · {b.currency}{" "}
                     {b.totalAmount}
                   </p>
@@ -361,7 +359,7 @@ export default function AdminPortalPage() {
                       ? "green"
                       : b.status === "CANCELLED"
                       ? "red"
-                      : "yellow"
+                      : "amber"
                   }
                 >
                   {b.status}
