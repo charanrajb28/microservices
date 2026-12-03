@@ -2,26 +2,23 @@ import { spawn } from 'node:child_process';
 import path from 'node:path';
 
 const services = [
-  { name: 'user-service', portEnv: 'USER_SERVICE_PORT', port: '4001', entry: 'services/user-service/dist/index.js' },
-  { name: 'book-service', portEnv: 'BOOK_SERVICE_PORT', port: '4002', entry: 'services/book-service/dist/index.js' },
-  { name: 'borrowing-service', portEnv: 'BORROWING_SERVICE_PORT', port: '4003', entry: 'services/borrowing-service/dist/index.js' },
-  { name: 'reservation-service', portEnv: 'RESERVATION_SERVICE_PORT', port: '4004', entry: 'services/reservation-service/dist/index.js' },
-  { name: 'fine-service', portEnv: 'FINE_SERVICE_PORT', port: '4005', entry: 'services/fine-service/dist/index.js' },
+  { name: 'auth-service', portEnv: 'AUTH_SERVICE_PORT', port: '4001', entry: 'services/auth-service/dist/index.js' },
+  { name: 'event-service', portEnv: 'EVENT_SERVICE_PORT', port: '4002', entry: 'services/event-service/dist/index.js' },
+  { name: 'booking-service', portEnv: 'BOOKING_SERVICE_PORT', port: '4003', entry: 'services/booking-service/dist/index.js' },
+  { name: 'payment-service', portEnv: 'PAYMENT_SERVICE_PORT', port: '4004', entry: 'services/payment-service/dist/index.js' },
   { name: 'api-gateway', portEnv: 'PORT', port: process.env.PORT || '4000', entry: 'services/api-gateway/dist/index.js' },
 ];
 
 const sharedEnv = {
   ...process.env,
-  USER_SERVICE_PORT: process.env.USER_SERVICE_PORT || '4001',
-  BOOK_SERVICE_PORT: process.env.BOOK_SERVICE_PORT || '4002',
-  BORROWING_SERVICE_PORT: process.env.BORROWING_SERVICE_PORT || '4003',
-  RESERVATION_SERVICE_PORT: process.env.RESERVATION_SERVICE_PORT || '4004',
-  FINE_SERVICE_PORT: process.env.FINE_SERVICE_PORT || '4005',
-  USER_SERVICE_URL: process.env.USER_SERVICE_URL || 'http://127.0.0.1:4001',
-  BOOK_SERVICE_URL: process.env.BOOK_SERVICE_URL || 'http://127.0.0.1:4002',
-  BORROWING_SERVICE_URL: process.env.BORROWING_SERVICE_URL || 'http://127.0.0.1:4003',
-  RESERVATION_SERVICE_URL: process.env.RESERVATION_SERVICE_URL || 'http://127.0.0.1:4004',
-  FINE_SERVICE_URL: process.env.FINE_SERVICE_URL || 'http://127.0.0.1:4005',
+  AUTH_SERVICE_PORT: process.env.AUTH_SERVICE_PORT || '4001',
+  EVENT_SERVICE_PORT: process.env.EVENT_SERVICE_PORT || '4002',
+  BOOKING_SERVICE_PORT: process.env.BOOKING_SERVICE_PORT || '4003',
+  PAYMENT_SERVICE_PORT: process.env.PAYMENT_SERVICE_PORT || '4004',
+  AUTH_SERVICE_URL: process.env.AUTH_SERVICE_URL || 'http://127.0.0.1:4001',
+  EVENT_SERVICE_URL: process.env.EVENT_SERVICE_URL || 'http://127.0.0.1:4002',
+  BOOKING_SERVICE_URL: process.env.BOOKING_SERVICE_URL || 'http://127.0.0.1:4003',
+  PAYMENT_SERVICE_URL: process.env.PAYMENT_SERVICE_URL || 'http://127.0.0.1:4004',
 };
 
 const children = new Map();
@@ -69,7 +66,7 @@ for (const svc of services) {
 
   const child = spawn(
     process.execPath,
-    ['--max-old-space-size=80', path.resolve(process.cwd(), svc.entry)],
+    ['--max-old-space-size=96', path.resolve(process.cwd(), svc.entry)],
     {
       env: childEnv,
       stdio: ['ignore', 'pipe', 'pipe'],

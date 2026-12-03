@@ -8,8 +8,18 @@ import { Badge, Button, Card, StatCard } from '@/components/ui';
 
 const ALLOWED = ['LIBRARIAN', 'ADMIN'];
 
+const LIBRARIAN_NAV = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'circulation', label: 'Issue & Return' },
+  { id: 'catalog', label: 'Add Book' },
+  { id: 'borrowings', label: 'Borrowings' },
+  { id: 'reservations', label: 'Reservations' },
+  { id: 'fines', label: 'Fines' },
+];
+
 export default function LibrarianDashboard() {
   const { user, loading: authLoading, logout } = useAuth(ALLOWED);
+  const [activeSection, setActiveSection] = useState('overview');
   const [bookStats, setBookStats] = useState({
     totalBooks: 0,
     totalCopies: 0,
@@ -148,7 +158,14 @@ export default function LibrarianDashboard() {
   };
 
   return (
-    <DashboardShell title="Librarian Operations" user={user} onLogout={logout}>
+    <DashboardShell
+      title="Librarian Operations"
+      user={user}
+      onLogout={logout}
+      navItems={LIBRARIAN_NAV}
+      activeSection={activeSection}
+      onSelectSection={setActiveSection}
+    >
       {message && (
         <div className="mb-6 rounded-[8px] border border-[#3ecf8e] bg-[#fafafa] px-4 py-3 text-[14px] text-[#171717]">
           {message}
@@ -160,6 +177,7 @@ export default function LibrarianDashboard() {
         </div>
       )}
 
+      {activeSection === 'overview' && (
       <div className="mb-8">
         <h2 className="text-[28px] font-medium leading-[1.2] tracking-[-0.42px] text-[#171717]">
           Circulation Desk
@@ -180,9 +198,12 @@ export default function LibrarianDashboard() {
           />
         </div>
       </div>
+      )}
 
       {/* Issue, Return & Add Book */}
-      <div className="grid gap-6 lg:grid-cols-3">
+      {(activeSection === 'overview' || activeSection === 'circulation' || activeSection === 'catalog') && (
+      <div className={`grid gap-6 ${activeSection === 'overview' ? 'lg:grid-cols-3' : activeSection === 'circulation' ? 'lg:grid-cols-2' : ''}`}>
+        {(activeSection === 'overview' || activeSection === 'circulation') && (
         <Card className="p-6">
           <h2 className="border-b border-[#ededed] pb-3 text-[18px] font-medium leading-[1.4] text-[#171717]">
             Issue Book
@@ -207,7 +228,9 @@ export default function LibrarianDashboard() {
             </Button>
           </form>
         </Card>
+        )}
 
+        {(activeSection === 'overview' || activeSection === 'circulation') && (
         <Card className="p-6">
           <h2 className="border-b border-[#ededed] pb-3 text-[18px] font-medium leading-[1.4] text-[#171717]">
             Return Book
@@ -225,7 +248,9 @@ export default function LibrarianDashboard() {
             </Button>
           </form>
         </Card>
+        )}
 
+        {(activeSection === 'overview' || activeSection === 'catalog') && (
         <Card className="p-6">
           <h2 className="border-b border-[#ededed] pb-3 text-[18px] font-medium leading-[1.4] text-[#171717]">
             Add Book
@@ -267,10 +292,17 @@ export default function LibrarianDashboard() {
             </Button>
           </form>
         </Card>
+        )}
       </div>
+      )}
 
       {/* Borrowing, Reservations & Fines */}
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+      {(activeSection === 'overview' ||
+        activeSection === 'borrowings' ||
+        activeSection === 'reservations' ||
+        activeSection === 'fines') && (
+      <div className={`mt-6 grid gap-6 ${activeSection === 'overview' ? 'lg:grid-cols-3' : ''}`}>
+        {(activeSection === 'overview' || activeSection === 'borrowings') && (
         <Card className="p-6">
           <h2 className="border-b border-[#ededed] pb-3 text-[18px] font-medium leading-[1.4] text-[#171717]">
             Recent Borrowings
@@ -291,7 +323,9 @@ export default function LibrarianDashboard() {
             ))}
           </div>
         </Card>
+        )}
 
+        {(activeSection === 'overview' || activeSection === 'reservations') && (
         <Card className="p-6">
           <h2 className="border-b border-[#ededed] pb-3 text-[18px] font-medium leading-[1.4] text-[#171717]">
             Reservations Queue
@@ -310,7 +344,9 @@ export default function LibrarianDashboard() {
             ))}
           </div>
         </Card>
+        )}
 
+        {(activeSection === 'overview' || activeSection === 'fines') && (
         <Card className="p-6">
           <h2 className="border-b border-[#ededed] pb-3 text-[18px] font-medium leading-[1.4] text-[#171717]">
             Fines Management
@@ -335,7 +371,9 @@ export default function LibrarianDashboard() {
             ))}
           </div>
         </Card>
+        )}
       </div>
+      )}
     </DashboardShell>
   );
 }

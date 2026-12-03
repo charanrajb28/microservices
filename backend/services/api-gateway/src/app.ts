@@ -32,7 +32,6 @@ export function createApp(valkey?: ValkeyClientWrapper) {
   app.use(correlationIdMiddleware);
   app.use(requestLoggerMiddleware(logger));
 
-  // Health & Readiness endpoints
   app.get('/health', (_req, res) => {
     res.json({
       status: 'ok',
@@ -55,66 +54,64 @@ export function createApp(valkey?: ValkeyClientWrapper) {
   const rateLimiter = createRateLimiter(valkeyClient);
   app.use('/api', rateLimiter);
 
-  // Auth routes -> User Service
+  // Auth routes -> Auth Service
   app.use(
     '/api/auth',
-    createServiceProxy(config.services.user, 'user-service', '/api/auth', '/auth', logger)
+    createServiceProxy(config.services.auth, 'auth-service', '/api/auth', '/auth', logger)
   );
 
-  // User routes -> User Service
+  // User routes -> Auth Service
   app.use(
     '/api/users',
     authenticateJwt,
-    createServiceProxy(config.services.user, 'user-service', '/api/users', '/users', logger)
+    createServiceProxy(config.services.auth, 'auth-service', '/api/users', '/users', logger)
   );
 
-  // Book routes -> Book Service (public read, librarian/admin write)
+  // Event & Seat-Lock routes -> Event Service
+  // Public GET; authenticated POST /events/:id/lock|unlock; ADMIN only for show creation/updates
   app.use(
-    '/api/books',
+    '/api/events',
     optionalJwt,
     (req, res, next) => {
-      if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method.toUpperCase())) {
-        return authenticateJwt(req, res, (err) => {
-          if (err) return next(err);
-          return authorizeRoles(UserRole.LIBRARIAN, UserRole.ADMIN)(req, res, next);
-        });
+      const method = req.method.toUpperCase();
+      if (method === 'GET') {
+        return next();
       }
-      next();
+      if (req.path.endsWith('/lock') || req.path.endsWith('/unlock')) {
+        return authenticateJwt(req, res, next);
+      }
+      return authenticateJwt(req, res, (err) => {
+        if (err) return next(err);
+        return authorizeRoles(UserRole.ADMIN)(req, res, next);
+      });
     },
-    createServiceProxy(config.services.book, 'book-service', '/api/books', '/books', logger)
+    createServiceProxy(config.services.event, 'event-service', '/api/events', '/events', logger)
   );
 
-  // Borrowing routes -> Borrowing Service
+  // Booking routes -> Booking Service
   app.use(
-    '/api/borrowing',
+    '/api/bookings',
     authenticateJwt,
     createServiceProxy(
-      config.services.borrowing,
-      'borrowing-service',
-      '/api/borrowing',
-      '/borrowing',
+      config.services.booking,
+      'booking-service',
+      '/api/bookings',
+      '/bookings',
       logger
     )
   );
 
-  // Reservation routes -> Reservation Service
+  // Payment routes -> Payment Service
   app.use(
-    '/api/reservations',
+    '/api/payments',
     authenticateJwt,
     createServiceProxy(
-      config.services.reservation,
-      'reservation-service',
-      '/api/reservations',
-      '/reservations',
+      config.services.payment,
+      'payment-service',
+      '/api/payments',
+      '/payments',
       logger
     )
-  );
-
-  // Fine routes -> Fine Service
-  app.use(
-    '/api/fines',
-    authenticateJwt,
-    createServiceProxy(config.services.fine, 'fine-service', '/api/fines', '/fines', logger)
   );
 
   app.use((_req, res) => {

@@ -8,8 +8,16 @@ import { Button, Card, StatCard } from '@/components/ui';
 
 const ALLOWED = ['ADMIN'];
 
+const ADMIN_NAV = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'analytics', label: 'Analytics' },
+  { id: 'policies', label: 'Fine Rules' },
+  { id: 'users', label: 'Create User' },
+];
+
 export default function AdminDashboard() {
   const { user, loading: authLoading, logout } = useAuth(ALLOWED);
+  const [activeSection, setActiveSection] = useState('overview');
   const [userStats, setUserStats] = useState({ totalUsers: 0, byRole: {} as Record<string, number> });
   const [bookStats, setBookStats] = useState({ totalBooks: 0, totalCopies: 0 });
   const [borrowStats, setBorrowStats] = useState<{
@@ -126,7 +134,14 @@ export default function AdminDashboard() {
   };
 
   return (
-    <DashboardShell title="Library Administration & Analytics" user={user} onLogout={logout}>
+    <DashboardShell
+      title="Library Administration & Analytics"
+      user={user}
+      onLogout={logout}
+      navItems={ADMIN_NAV}
+      activeSection={activeSection}
+      onSelectSection={setActiveSection}
+    >
       {message && (
         <div className="mb-6 rounded-[8px] border border-[#3ecf8e] bg-[#fafafa] px-4 py-3 text-[14px] text-[#171717]">
           {message}
@@ -138,6 +153,7 @@ export default function AdminDashboard() {
         </div>
       )}
 
+      {activeSection === 'overview' && (
       <div className="mb-8">
         <h2 className="text-[28px] font-medium leading-[1.2] tracking-[-0.42px] text-[#171717]">
           Administration Overview
@@ -156,8 +172,10 @@ export default function AdminDashboard() {
           />
         </div>
       </div>
+      )}
 
       {/* Analytics */}
+      {(activeSection === 'overview' || activeSection === 'analytics') && (
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="p-6">
           <h2 className="border-b border-[#ededed] pb-3 text-[18px] font-medium leading-[1.4] text-[#171717]">
@@ -216,9 +234,12 @@ export default function AdminDashboard() {
           </div>
         </Card>
       </div>
+      )}
 
       {/* Policy & User Management */}
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      {(activeSection === 'overview' || activeSection === 'policies' || activeSection === 'users') && (
+      <div className={`mt-6 grid gap-6 ${activeSection === 'overview' ? 'lg:grid-cols-2' : ''}`}>
+        {(activeSection === 'overview' || activeSection === 'policies') && (
         <Card className="p-6">
           <h2 className="border-b border-[#ededed] pb-3 text-[18px] font-medium leading-[1.4] text-[#171717]">
             Configurable Fine Rules
@@ -267,7 +288,9 @@ export default function AdminDashboard() {
             </div>
           </form>
         </Card>
+        )}
 
+        {(activeSection === 'overview' || activeSection === 'users') && (
         <Card className="p-6">
           <h2 className="border-b border-[#ededed] pb-3 text-[18px] font-medium leading-[1.4] text-[#171717]">
             Create User Account
@@ -328,7 +351,9 @@ export default function AdminDashboard() {
             </Button>
           </form>
         </Card>
+        )}
       </div>
+      )}
     </DashboardShell>
   );
 }

@@ -44,8 +44,18 @@ interface FineItem {
   status: string;
 }
 
+const STUDENT_NAV = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'catalog', label: 'Book Catalog' },
+  { id: 'borrowings', label: 'Borrowings' },
+  { id: 'reservations', label: 'Reservations' },
+  { id: 'fines', label: 'Fines' },
+  { id: 'profile', label: 'Profile' },
+];
+
 export default function StudentDashboard() {
   const { user, loading: authLoading, logout } = useAuth();
+  const [activeSection, setActiveSection] = useState('overview');
   const [books, setBooks] = useState<BookItem[]>([]);
   const [borrowings, setBorrowings] = useState<BorrowingItem[]>([]);
   const [reservations, setReservations] = useState<ReservationItem[]>([]);
@@ -145,7 +155,14 @@ export default function StudentDashboard() {
   };
 
   return (
-    <DashboardShell title="Student & Faculty Portal" user={user} onLogout={logout}>
+    <DashboardShell
+      title="Student & Faculty Portal"
+      user={user}
+      onLogout={logout}
+      navItems={STUDENT_NAV}
+      activeSection={activeSection}
+      onSelectSection={setActiveSection}
+    >
       {message && (
         <div className="mb-6 rounded-[8px] border border-[#3ecf8e] bg-[#fafafa] px-4 py-3 text-[14px] text-[#171717]">
           {message}
@@ -157,22 +174,25 @@ export default function StudentDashboard() {
         </div>
       )}
 
-      <div className="mb-8">
-        <h2 className="text-[28px] font-medium leading-[1.2] tracking-[-0.42px] text-[#171717]">
-          Member Overview
-        </h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-3">
-          <StatCard label="Currently Borrowed" value={activeBorrowings.length} />
-          <StatCard label="Active Reservations" value={activeReservations.length} />
-          <StatCard
-            label="Outstanding Fines"
-            value={`INR ${totalPendingAmount.toFixed(2)}`}
-            subtext={`${pendingFines.length} pending`}
-          />
+      {activeSection === 'overview' && (
+        <div className="mb-8">
+          <h2 className="text-[28px] font-medium leading-[1.2] tracking-[-0.42px] text-[#171717]">
+            Member Overview
+          </h2>
+          <div className="mt-4 grid gap-4 sm:grid-cols-3">
+            <StatCard label="Currently Borrowed" value={activeBorrowings.length} />
+            <StatCard label="Active Reservations" value={activeReservations.length} />
+            <StatCard
+              label="Outstanding Fines"
+              value={`INR ${totalPendingAmount.toFixed(2)}`}
+              subtext={`${pendingFines.length} pending`}
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Catalog Search */}
+      {(activeSection === 'overview' || activeSection === 'catalog') && (
       <Card className="p-6">
         <div className="flex flex-col justify-between gap-3 border-b border-[#ededed] pb-4 sm:flex-row sm:items-center">
           <h2 className="text-[22px] font-medium leading-[1.2] text-[#171717]">
@@ -232,8 +252,14 @@ export default function StudentDashboard() {
           )}
         </div>
       </Card>
+      )}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      {(activeSection === 'overview' ||
+        activeSection === 'borrowings' ||
+        activeSection === 'reservations' ||
+        activeSection === 'fines') && (
+      <div className={`mt-6 grid gap-6 ${activeSection === 'overview' ? 'lg:grid-cols-2' : ''}`}>
+        {(activeSection === 'overview' || activeSection === 'borrowings') && (
         <Card className="p-6">
           <h2 className="border-b border-[#ededed] pb-3 text-[18px] font-medium leading-[1.4] text-[#171717]">
             Borrowing &amp; Due Dates
@@ -274,8 +300,13 @@ export default function StudentDashboard() {
             )}
           </div>
         </Card>
+        )}
 
+        {(activeSection === 'overview' ||
+          activeSection === 'reservations' ||
+          activeSection === 'fines') && (
         <div className="space-y-6">
+          {(activeSection === 'overview' || activeSection === 'reservations') && (
           <Card className="p-6">
             <h2 className="border-b border-[#ededed] pb-3 text-[18px] font-medium leading-[1.4] text-[#171717]">
               My Reservations
@@ -306,7 +337,9 @@ export default function StudentDashboard() {
               )}
             </div>
           </Card>
+          )}
 
+          {(activeSection === 'overview' || activeSection === 'fines') && (
           <Card className="p-6">
             <h2 className="border-b border-[#ededed] pb-3 text-[18px] font-medium leading-[1.4] text-[#171717]">
               Outstanding Fines
@@ -337,10 +370,14 @@ export default function StudentDashboard() {
               )}
             </div>
           </Card>
+          )}
         </div>
+        )}
       </div>
+      )}
 
       {/* Member Profile */}
+      {(activeSection === 'overview' || activeSection === 'profile') && (
       <Card className="mt-6 bg-[#fafafa] p-6">
         <h2 className="border-b border-[#dfdfdf] pb-3 text-[18px] font-medium leading-[1.4] text-[#171717]">
           Member Profile
@@ -368,6 +405,7 @@ export default function StudentDashboard() {
           </div>
         </dl>
       </Card>
+      )}
     </DashboardShell>
   );
 }

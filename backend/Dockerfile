@@ -7,11 +7,10 @@ COPY packages/event-schemas/package.json packages/event-schemas/
 COPY packages/logger/package.json packages/logger/
 COPY packages/common-utils/package.json packages/common-utils/
 COPY services/api-gateway/package.json services/api-gateway/
-COPY services/user-service/package.json services/user-service/
-COPY services/book-service/package.json services/book-service/
-COPY services/borrowing-service/package.json services/borrowing-service/
-COPY services/reservation-service/package.json services/reservation-service/
-COPY services/fine-service/package.json services/fine-service/
+COPY services/auth-service/package.json services/auth-service/
+COPY services/event-service/package.json services/event-service/
+COPY services/booking-service/package.json services/booking-service/
+COPY services/payment-service/package.json services/payment-service/
 
 RUN npm install \
   --workspace=@college-library/shared-types \
@@ -19,22 +18,20 @@ RUN npm install \
   --workspace=@college-library/logger \
   --workspace=@college-library/common-utils \
   --workspace=@college-library/api-gateway \
-  --workspace=@college-library/user-service \
-  --workspace=@college-library/book-service \
-  --workspace=@college-library/borrowing-service \
-  --workspace=@college-library/reservation-service \
-  --workspace=@college-library/fine-service
+  --workspace=@college-library/auth-service \
+  --workspace=@college-library/event-service \
+  --workspace=@college-library/booking-service \
+  --workspace=@college-library/payment-service
 
 COPY packages/ packages/
 COPY services/ services/
 
 RUN npm run build:packages \
   && npm run build -w @college-library/api-gateway \
-  && npm run build -w @college-library/user-service \
-  && npm run build -w @college-library/book-service \
-  && npm run build -w @college-library/borrowing-service \
-  && npm run build -w @college-library/reservation-service \
-  && npm run build -w @college-library/fine-service
+  && npm run build -w @college-library/auth-service \
+  && npm run build -w @college-library/event-service \
+  && npm run build -w @college-library/booking-service \
+  && npm run build -w @college-library/payment-service
 
 FROM node:22-alpine AS runner
 WORKDIR /app
@@ -53,21 +50,19 @@ COPY --from=builder /app/packages/common-utils/package.json ./packages/common-ut
 
 COPY --from=builder /app/services/api-gateway/dist ./services/api-gateway/dist
 COPY --from=builder /app/services/api-gateway/package.json ./services/api-gateway/
-COPY --from=builder /app/services/user-service/dist ./services/user-service/dist
-COPY --from=builder /app/services/user-service/package.json ./services/user-service/
-COPY --from=builder /app/services/book-service/dist ./services/book-service/dist
-COPY --from=builder /app/services/book-service/package.json ./services/book-service/
-COPY --from=builder /app/services/borrowing-service/dist ./services/borrowing-service/dist
-COPY --from=builder /app/services/borrowing-service/package.json ./services/borrowing-service/
-COPY --from=builder /app/services/reservation-service/dist ./services/reservation-service/dist
-COPY --from=builder /app/services/reservation-service/package.json ./services/reservation-service/
-COPY --from=builder /app/services/fine-service/dist ./services/fine-service/dist
-COPY --from=builder /app/services/fine-service/package.json ./services/fine-service/
+COPY --from=builder /app/services/auth-service/dist ./services/auth-service/dist
+COPY --from=builder /app/services/auth-service/package.json ./services/auth-service/
+COPY --from=builder /app/services/event-service/dist ./services/event-service/dist
+COPY --from=builder /app/services/event-service/package.json ./services/event-service/
+COPY --from=builder /app/services/booking-service/dist ./services/booking-service/dist
+COPY --from=builder /app/services/booking-service/package.json ./services/booking-service/
+COPY --from=builder /app/services/payment-service/dist ./services/payment-service/dist
+COPY --from=builder /app/services/payment-service/package.json ./services/payment-service/
 
 COPY start-backend.mjs ./start-backend.mjs
 
 USER node
-EXPOSE 4000 4001 4002 4003 4004 4005
+EXPOSE 4000 4001 4002 4003 4004
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD sh -c 'wget -qO- "http://127.0.0.1:${PORT:-4000}/health" || exit 1'

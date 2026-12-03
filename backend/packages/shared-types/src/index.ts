@@ -1,7 +1,5 @@
 export enum UserRole {
-  STUDENT = 'STUDENT',
-  FACULTY = 'FACULTY',
-  LIBRARIAN = 'LIBRARIAN',
+  CUSTOMER = 'CUSTOMER',
   ADMIN = 'ADMIN',
 }
 
@@ -9,47 +7,32 @@ export enum AccountStatus {
   ACTIVE = 'ACTIVE',
   INACTIVE = 'INACTIVE',
   SUSPENDED = 'SUSPENDED',
-  PENDING_VERIFICATION = 'PENDING_VERIFICATION',
 }
 
-export enum CopyStatus {
-  AVAILABLE = 'AVAILABLE',
-  BORROWED = 'BORROWED',
-  RESERVED = 'RESERVED',
-  LOST = 'LOST',
-  DAMAGED = 'DAMAGED',
-}
-
-export enum BorrowingStatus {
-  ACTIVE = 'ACTIVE',
-  RETURNED = 'RETURNED',
-  OVERDUE = 'OVERDUE',
-}
-
-export enum ReservationStatus {
-  QUEUED = 'QUEUED',
-  READY = 'READY',
-  FULFILLED = 'FULFILLED',
+export enum ShowStatus {
+  UPCOMING = 'UPCOMING',
+  ON_SALE = 'ON_SALE',
   CANCELLED = 'CANCELLED',
-  EXPIRED = 'EXPIRED',
+  COMPLETED = 'COMPLETED',
 }
 
-export enum FineStatus {
-  PENDING = 'PENDING',
-  PAID = 'PAID',
-  WAIVED = 'WAIVED',
+export enum SeatStatus {
+  AVAILABLE = 'AVAILABLE',
+  LOCKED = 'LOCKED',
+  BOOKED = 'BOOKED',
 }
 
-export enum NotificationStatus {
+export enum BookingStatus {
   PENDING = 'PENDING',
-  PROCESSING = 'PROCESSING',
-  SENT = 'SENT',
+  CONFIRMED = 'CONFIRMED',
+  CANCELLED = 'CANCELLED',
+}
+
+export enum PaymentStatus {
+  PENDING = 'PENDING',
+  SUCCEEDED = 'SUCCEEDED',
   FAILED = 'FAILED',
-}
-
-export enum NotificationChannel {
-  IN_APP = 'IN_APP',
-  EMAIL = 'EMAIL',
+  REFUNDED = 'REFUNDED',
 }
 
 export interface JwtPayload {
@@ -57,8 +40,6 @@ export interface JwtPayload {
   email: string;
   roles: UserRole[];
   usnOrEmployeeId?: string;
-  iat?: number;
-  exp?: number;
 }
 
 export interface ApiResponse<T = unknown> {
@@ -76,9 +57,4 @@ export interface ApiResponse<T = unknown> {
     totalPages?: number;
     correlationId?: string;
   };
-}
-
-export interface PaginationQuery {
-  page: number;
-  limit: number;
 }
