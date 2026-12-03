@@ -26,6 +26,32 @@ interface TheaterItem {
   screens: ScreenItem[];
 }
 
+interface ShowItem {
+  id: string;
+  title: string;
+  category: string;
+  venue: string;
+  city: string;
+  theaterId?: string | null;
+  screenId?: string | null;
+  screenName?: string | null;
+  showTime: string;
+  price: number;
+  currency: string;
+  status: string;
+  totalSeats: number;
+  availableSeats: number;
+}
+
+interface SavedScreenSeat {
+  gridRow: number;
+  gridCol: number;
+  rowLabel: string;
+  seatNumber: number;
+  seatCode: string;
+  tier: string;
+}
+
 interface SeatCell {
   gridRow: number;
   gridCol: number;
@@ -35,8 +61,8 @@ interface SeatCell {
 }
 
 const THEATER_NAV: NavItem[] = [
-  { id: "builder", label: "Add Screen & Layout" },
-  { id: "screens", label: "Existing Screens" },
+  { id: "overview", label: "Screens & Shows" },
+  { id: "builder", label: "Add / Edit Screen" },
 ];
 
 const DEFAULT_CLASSES = ["Silver", "Gold", "Recliner"];
@@ -55,34 +81,45 @@ function TheaterDashboardContent() {
   const theaterId = params?.id;
   const { user, loading: authLoading, logout } = useAuth("ADMIN");
 
-  const [activeSection, setActiveSection] = useState("builder");
+  const [activeSection, setActiveSection] = useState("overview");
   const [theater, setTheater] = useState<TheaterItem | null>(null);
+  const [theaterShows, setTheaterShows] = useState<ShowItem[]>([]);
   const [loadingTheater, setLoadingTheater] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [showComingSoon, setShowComingSoon] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  // Step 1: Screen Name & Dimensions -> Continue
+  // Builder state (Create or Edit)
+  const [editingScreenId, setEditingScreenId] = useState<string | null>(null);
   const [step, setStep] = useState<1 | 2>(1);
   const [screenName, setScreenName] = useState("");
   const [screenType, setScreenType] = useState("IMAX");
   const [rows, setRows] = useState(5);
   const [seatsPerRow, setSeatsPerRow] = useState(10);
 
-  // Step 2: Class & Coordinate Grid Builder
   const [classes, setClasses] = useState<string[]>(DEFAULT_CLASSES);
   const [newClassName, setNewClassName] = useState("");
   const [activeClass, setActiveClass] = useState("Silver");
   const [grid, setGrid] = useState<SeatCell[][]>([]);
 
-  const loadTheater = useCallback(async () => {
+  const loadTheaterAndShows = useCallback(async () => {
     if (!theaterId) return;
     setLoadingTheater(true);
     try {
-      const res = await apiRequest<TheaterItem>(
-        `/api/events/theaters/${theaterId}`
+      const [theaterRes, showsRes] = await Promise.all([
+        apiRequest<TheaterItem>(`/api/events/theaters/${theaterId}`),
+        apiRequest<ShowItem[]>("/api/events"),
+      ]);
+      const loadedTheater = theaterRes.data;
+      setTheater(loadedTheater);
+      setTheaterShows(
+        (showsRes.data || []).filter(
+          (s) =>
+            s.theaterId === loadedTheater.id ||
+            s.venue.toLowerCase() === loadedTheater.name.toLowerCase()
+        )
       );
-      setTheater(res.data);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to load theater details"
@@ -94,24 +131,37 @@ function TheaterDashboardContent() {
 
   useEffect(() => {
     if (!authLoading && user && theaterId) {
-      void loadTheater();
+      void loadTheaterAndShows();
     }
-  }, [authLoading, user, theaterId, loadTheater]);
+  }, [authLoading, user, theaterId, loadTheaterAndShows]);
 
-  const initGrid = () => {
-    const safeRows = Math.min(12, Math.max(1, Number(rows)));
-    const safeCols = Math.min(20, Math.max(2, Number(seatsPerRow)));
+  const initGrid = (
+    targetRows = Number(rows),
+    targetCols = Number(seatsPerRow),
+    savedSeats?: SavedScreenSeat[]
+  ) => {
+    const safeRows = Math.min(12, Math.max(1, targetRows));
+    const safeCols = Math.min(20, Math.max(2, targetCols));
+    const savedMap = new Map<string, SavedScreenSeat>();
+    if (savedSeats) {
+      for (const s of savedSeats) {
+        savedMap.set(`${s.gridRow}-${s.gridCol}`, s);
+      }
+    }
+
     const nextGrid: SeatCell[][] = [];
     for (let r = 0; r < safeRows; r++) {
       const rowLabel = String.fromCharCode(65 + r);
       const rowCells: SeatCell[] = [];
       for (let c = 1; c <= safeCols; c++) {
+        const key = `${r + 1}-${c}`;
+        const existing = savedMap.get(key);
         rowCells.push({
           gridRow: r + 1,
           gridCol: c,
           rowLabel,
-          selected: true,
-          className: classes[0] || "Silver",
+          selected: savedSeats ? Boolean(existing) : true,
+          className: existing?.tier || classes[0] || "Silver",
         });
       }
       nextGrid.push(rowCells);
@@ -119,14 +169,76 @@ function TheaterDashboardContent() {
     setGrid(nextGrid);
   };
 
+  const startCreateScreen = () => {
+    setEditingScreenId(null);
+    setScreenName("");
+    setScreenType("IMAX");
+    setRows(5);
+    setSeatsPerRow(10);
+    setClasses(DEFAULT_CLASSES);
+    setActiveClass("Silver");
+    setStep(1);
+    setError("");
+    setMessage("");
+    setActiveSection("builder");
+  };
+
+  const startEditScreen = async (screenId: string) => {
+    if (!theaterId) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const res = await apiRequest<{
+        screen: ScreenItem;
+        seats: SavedScreenSeat[];
+      }>(`/api/events/theaters/${theaterId}/screens/${screenId}`);
+      const { screen, seats } = res.data;
+
+      const discoveredClasses = Array.from(
+        new Set([...DEFAULT_CLASSES, ...seats.map((s) => s.tier)])
+      );
+      setClasses(discoveredClasses);
+      setActiveClass(discoveredClasses[0] || "Silver");
+
+      setEditingScreenId(screen.id);
+      setScreenName(screen.name);
+      setScreenType(screen.screenType);
+      setRows(screen.rows);
+      setSeatsPerRow(screen.seatsPerRow);
+      initGrid(screen.rows, screen.seatsPerRow, seats);
+      setStep(2);
+      setActiveSection("builder");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to load screen layout"
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleContinueToGrid = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!screenName.trim()) {
+    const trimmed = screenName.trim();
+    if (!trimmed) {
       setError("Please enter a screen name before continuing.");
       return;
     }
+    if (
+      theater?.screens.some(
+        (sc) =>
+          sc.name.toLowerCase() === trimmed.toLowerCase() &&
+          sc.id !== editingScreenId
+      )
+    ) {
+      setError(
+        `Screen "${trimmed}" already exists in ${theater.name}. Please choose a different screen name.`
+      );
+      return;
+    }
     setError("");
-    initGrid();
+    initGrid(Number(rows), Number(seatsPerRow));
     setStep(2);
   };
 
@@ -167,7 +279,6 @@ function TheaterDashboardContent() {
           ? row
           : row.map((cell, ci) => {
               if (ci !== cIdx) return cell;
-              // If unselected, select it with activeClass; if selected with different class, paint it; if same class, unselect
               if (!cell.selected) {
                 return { ...cell, selected: true, className: activeClass };
               }
@@ -212,7 +323,7 @@ function TheaterDashboardContent() {
     let liveNum = 0;
     return row
       .filter((c) => c.selected)
-      .map((c, _i) => {
+      .map((c) => {
         liveNum += 1;
         const cIdx = row.indexOf(c);
         return {
@@ -237,23 +348,43 @@ function TheaterDashboardContent() {
     setError("");
     setMessage("");
     try {
-      await apiRequest(`/api/events/theaters/${theaterId}/screens`, {
-        method: "POST",
-        body: JSON.stringify({
-          name: screenName.trim(),
-          screenType,
-          rows: Number(rows),
-          seatsPerRow: Number(seatsPerRow),
-          seats: selectedSeats,
-        }),
-      });
-      setMessage(
-        `Saved "${screenName}" with ${selectedSeats.length} coordinate seats.`
-      );
+      if (editingScreenId) {
+        await apiRequest(
+          `/api/events/theaters/${theaterId}/screens/${editingScreenId}`,
+          {
+            method: "PUT",
+            body: JSON.stringify({
+              name: screenName.trim(),
+              screenType,
+              rows: Number(rows),
+              seatsPerRow: Number(seatsPerRow),
+              seats: selectedSeats,
+            }),
+          }
+        );
+        setMessage(
+          `Updated "${screenName}" (${selectedSeats.length} coordinate seats).`
+        );
+      } else {
+        await apiRequest(`/api/events/theaters/${theaterId}/screens`, {
+          method: "POST",
+          body: JSON.stringify({
+            name: screenName.trim(),
+            screenType,
+            rows: Number(rows),
+            seatsPerRow: Number(seatsPerRow),
+            seats: selectedSeats,
+          }),
+        });
+        setMessage(
+          `Saved "${screenName}" with ${selectedSeats.length} coordinate seats.`
+        );
+      }
+      setEditingScreenId(null);
       setScreenName("");
       setStep(1);
-      await loadTheater();
-      setActiveSection("screens");
+      await loadTheaterAndShows();
+      setActiveSection("overview");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save screen");
     } finally {
@@ -269,7 +400,6 @@ function TheaterDashboardContent() {
     );
   }
 
-  // Render rows in reverse order so Row A is closest to the Theater Screen SVG at the bottom
   const displayRows = [...grid].reverse();
 
   return (
@@ -277,16 +407,22 @@ function TheaterDashboardContent() {
       title={theater ? `${theater.name} (${theater.city})` : "Theater Dashboard"}
       subtitle={
         theater?.address ||
-        "Configure screens, seat classes, and coordinate layouts."
+        "Manage existing screens, view current shows, and configure seat layouts."
       }
       roleBadge="ADMIN"
       user={user}
       navItems={THEATER_NAV}
       activeSection={activeSection}
-      onSelectSection={setActiveSection}
+      onSelectSection={(id) => {
+        if (id === "builder" && activeSection !== "builder") {
+          startCreateScreen();
+        } else {
+          setActiveSection(id);
+        }
+      }}
       onLogout={logout}
     >
-      <div className="mb-5 flex items-center justify-between">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/dashboard/admin"
           className="text-[13px] font-medium text-[#4b5563] hover:text-[#111827]"
@@ -294,7 +430,10 @@ function TheaterDashboardContent() {
           ← Back to Admin Portal
         </Link>
         {theater && (
-          <Badge tone="blue">{theater.screens.length} Screens Configured</Badge>
+          <div className="flex items-center gap-2">
+            <Badge tone="blue">{theater.screens.length} Screens</Badge>
+            <Badge tone="green">{theaterShows.length} Active Shows</Badge>
+          </div>
         )}
       </div>
 
@@ -326,16 +465,167 @@ function TheaterDashboardContent() {
         </Card>
       ) : (
         <>
+          {/* DEFAULT VIEW: Existing Screens + Current Shows + Add Screen / Add Show (Coming Soon Caution) */}
+          {activeSection === "overview" && (
+            <div className="space-y-6">
+              {/* Action Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e5e7eb] bg-white p-4 shadow-xs">
+                <div>
+                  <h2 className="text-[16px] font-bold text-[#111827]">
+                    Theater Operations
+                  </h2>
+                  <p className="text-[13px] text-[#6b7280]">
+                    Add or edit screens and inspect shows running in{" "}
+                    {theater.name}.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button variant="primary" onClick={startCreateScreen}>
+                    + Add Screen
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => setShowComingSoon((prev) => !prev)}
+                  >
+                    + Add Show{" "}
+                    <span className="ml-1 rounded bg-[#fef3c7] px-1.5 py-0.5 text-[10px] font-semibold text-[#b45309]">
+                      Soon
+                    </span>
+                  </Button>
+                </div>
+              </div>
+
+              {showComingSoon && (
+                <div className="rounded-xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3 text-[13px] text-[#92400e]">
+                  <strong>Caution — Feature Coming Soon:</strong> Scheduling a
+                  show directly from the Theater Dashboard is coming soon. Please
+                  use <strong>Publish Show / Movie</strong> in the main{" "}
+                  <Link
+                    href="/dashboard/admin"
+                    className="font-semibold underline"
+                  >
+                    Admin Portal
+                  </Link>{" "}
+                  for now.
+                </div>
+              )}
+
+              {/* Existing Screens */}
+              <div>
+                <h3 className="mb-3 text-[16px] font-bold text-[#111827]">
+                  Existing Screens ({theater.screens.length})
+                </h3>
+                {theater.screens.length === 0 ? (
+                  <Card>
+                    <p className="text-[14px] text-[#6b7280]">
+                      No screens added yet. Click <strong>+ Add Screen</strong>{" "}
+                      above to configure your first screen.
+                    </p>
+                  </Card>
+                ) : (
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    {theater.screens.map((sc) => (
+                      <Card key={sc.id} className="p-5">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <h4 className="text-[16px] font-semibold text-[#111827]">
+                                {sc.name}
+                              </h4>
+                              <Badge tone="rose">{sc.screenType}</Badge>
+                            </div>
+                            <p className="mt-1 text-[13px] text-[#6b7280]">
+                              Grid: {sc.rows} rows × {sc.seatsPerRow} cols ·{" "}
+                              <strong className="text-[#111827]">
+                                {sc.totalSeats} seats
+                              </strong>
+                            </p>
+                          </div>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() => void startEditScreen(sc.id)}
+                          >
+                            Edit Screen
+                          </Button>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Current Shows in This Theater */}
+              <div>
+                <h3 className="mb-3 text-[16px] font-bold text-[#111827]">
+                  Current Shows in {theater.name} ({theaterShows.length})
+                </h3>
+                {theaterShows.length === 0 ? (
+                  <Card>
+                    <p className="text-[14px] text-[#6b7280]">
+                      No shows currently scheduled in this theater.
+                    </p>
+                  </Card>
+                ) : (
+                  <div className="space-y-3">
+                    {theaterShows.map((show) => (
+                      <Card key={show.id} className="p-4">
+                        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h4 className="text-[15px] font-semibold text-[#111827]">
+                                {show.title}
+                              </h4>
+                              <Badge tone="rose">{show.category}</Badge>
+                              {show.screenName && (
+                                <Badge tone="blue">{show.screenName}</Badge>
+                              )}
+                              <Badge
+                                tone={
+                                  show.status === "ON_SALE" ? "green" : "amber"
+                                }
+                              >
+                                {show.status}
+                              </Badge>
+                            </div>
+                            <p className="mt-1 text-[13px] text-[#6b7280]">
+                              {new Date(show.showTime).toLocaleString()} ·{" "}
+                              {show.availableSeats}/{show.totalSeats} seats left
+                              ·{" "}
+                              <strong className="text-[#111827]">
+                                {show.currency} {show.price}
+                              </strong>
+                            </p>
+                          </div>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* BUILDER VIEW: Add or Edit Screen */}
           {activeSection === "builder" && (
             <>
-              {/* STEP 1: Enter Screen Name -> Continue */}
               {step === 1 && (
                 <Card>
-                  <div className="flex items-center gap-2">
-                    <Badge tone="rose">Step 1 of 2</Badge>
-                    <h2 className="text-[18px] font-bold text-[#111827]">
-                      Add New Screen
-                    </h2>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Badge tone="rose">Step 1 of 2</Badge>
+                      <h2 className="text-[18px] font-bold text-[#111827]">
+                        {editingScreenId ? "Edit Screen Info" : "Add New Screen"}
+                      </h2>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setActiveSection("overview")}
+                    >
+                      Cancel
+                    </Button>
                   </div>
                   <p className="mt-1 text-[13px] text-[#6b7280]">
                     Name your screen and choose its grid dimensions, then click
@@ -415,30 +705,40 @@ function TheaterDashboardContent() {
                 </Card>
               )}
 
-              {/* STEP 2: Interactive Coordinate Grid + Bottom Theater Screen SVG */}
               {step === 2 && (
                 <Card>
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e5e7eb] pb-4">
                     <div>
                       <div className="flex items-center gap-2">
-                        <Badge tone="rose">Step 2 of 2</Badge>
+                        <Badge tone="rose">
+                          {editingScreenId ? "Editing Screen" : "Step 2 of 2"}
+                        </Badge>
                         <h2 className="text-[18px] font-bold text-[#111827]">
                           {screenName} ({screenType})
                         </h2>
                       </div>
                       <p className="mt-1 text-[13px] text-[#6b7280]">
-                        Select a class below, then click or check seats on the
-                        grid. Coordinates are stored by row (A, B, C...) and
-                        seat number.
+                        Select a class below, then click seats on the grid.
+                        Deselected seats leave coordinate gaps while live seats
+                        renumber consecutively from 1.
                       </p>
                     </div>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setStep(1)}
-                    >
-                      ← Edit Screen Info
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setStep(1)}
+                      >
+                        ← Edit Screen Info
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setActiveSection("overview")}
+                      >
+                        Back to List
+                      </Button>
+                    </div>
                   </div>
 
                   {/* Class Selector Bar */}
@@ -519,7 +819,11 @@ function TheaterDashboardContent() {
                       >
                         Create Center Aisle
                       </Button>
-                      <Button size="sm" variant="outline" onClick={initGrid}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => initGrid(Number(rows), Number(seatsPerRow))}
+                      >
                         Reset All Seats
                       </Button>
                     </div>
@@ -532,69 +836,69 @@ function TheaterDashboardContent() {
                     </div>
                   </div>
 
-                  {/* Coordinate Seat Grid (Row A at bottom near Screen) */}
+                  {/* Single-row Coordinate Seat Grid */}
                   <div className="mt-6 overflow-x-auto pb-2">
                     <div className="mx-auto w-max space-y-1.5">
-                    {displayRows.map((row) => {
-                      const originalRowIdx = grid.findIndex(
-                        (r) => r[0]?.rowLabel === row[0]?.rowLabel
-                      );
-                      const rowLabel = row[0]?.rowLabel || "";
-                      const allSelected = row.every((c) => c.selected);
+                      {displayRows.map((row) => {
+                        const originalRowIdx = grid.findIndex(
+                          (r) => r[0]?.rowLabel === row[0]?.rowLabel
+                        );
+                        const rowLabel = row[0]?.rowLabel || "";
+                        const allSelected = row.every((c) => c.selected);
 
-                      return (
-                        <div
-                          key={rowLabel}
-                          className="flex flex-nowrap items-center gap-2"
-                        >
-                          <span className="w-5 shrink-0 text-center text-[12px] font-bold text-[#111827]">
-                            {rowLabel}
-                          </span>
-
-                          <div className="flex flex-nowrap gap-1">
-                            {(() => {
-                              let liveNum = 0;
-                              return row.map((cell, cIdx) => {
-                                const code = cell.selected
-                                  ? `${cell.rowLabel}${++liveNum}`
-                                  : "·";
-                                return (
-                                  <button
-                                    key={`${rowLabel}-col-${cIdx}`}
-                                    type="button"
-                                    onClick={() =>
-                                      handleToggleSeat(originalRowIdx, cIdx)
-                                    }
-                                    title={
-                                      cell.selected
-                                        ? `${code} (${cell.className}) — Coord (${cell.rowLabel}, col ${cell.gridCol})`
-                                        : `Empty coordinate (${cell.rowLabel}, col ${cell.gridCol}) — Click to enable as ${activeClass}`
-                                    }
-                                    className={`flex h-7 w-9 shrink-0 items-center justify-center rounded border text-[10px] font-semibold transition-colors cursor-pointer ${
-                                      cell.selected
-                                        ? getClassStyle(cell.className)
-                                        : "border-dashed border-[#d1d5db] bg-[#f9fafb] text-[#9ca3af]"
-                                    }`}
-                                  >
-                                    {code}
-                                  </button>
-                                );
-                              });
-                            })()}
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleRowSelectAll(originalRowIdx, !allSelected)
-                            }
-                            className="w-16 shrink-0 text-left text-[11px] font-medium text-[#6b7280] hover:text-[#111827] cursor-pointer"
+                        return (
+                          <div
+                            key={rowLabel}
+                            className="flex flex-nowrap items-center gap-2"
                           >
-                            {allSelected ? "Clear row" : "Fill row"}
-                          </button>
-                        </div>
-                      );
-                    })}
+                            <span className="w-5 shrink-0 text-center text-[12px] font-bold text-[#111827]">
+                              {rowLabel}
+                            </span>
+
+                            <div className="flex flex-nowrap gap-1">
+                              {(() => {
+                                let liveNum = 0;
+                                return row.map((cell, cIdx) => {
+                                  const code = cell.selected
+                                    ? `${cell.rowLabel}${++liveNum}`
+                                    : "·";
+                                  return (
+                                    <button
+                                      key={`${rowLabel}-col-${cIdx}`}
+                                      type="button"
+                                      onClick={() =>
+                                        handleToggleSeat(originalRowIdx, cIdx)
+                                      }
+                                      title={
+                                        cell.selected
+                                          ? `${code} (${cell.className}) — Coord (${cell.rowLabel}, col ${cell.gridCol})`
+                                          : `Empty coordinate (${cell.rowLabel}, col ${cell.gridCol}) — Click to enable as ${activeClass}`
+                                      }
+                                      className={`flex h-7 w-9 shrink-0 items-center justify-center rounded border text-[10px] font-semibold transition-colors cursor-pointer ${
+                                        cell.selected
+                                          ? getClassStyle(cell.className)
+                                          : "border-dashed border-[#d1d5db] bg-[#f9fafb] text-[#9ca3af]"
+                                      }`}
+                                    >
+                                      {code}
+                                    </button>
+                                  );
+                                });
+                              })()}
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleRowSelectAll(originalRowIdx, !allSelected)
+                              }
+                              className="w-16 shrink-0 text-left text-[11px] font-medium text-[#6b7280] hover:text-[#111827] cursor-pointer"
+                            >
+                              {allSelected ? "Clear row" : "Fill row"}
+                            </button>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -653,49 +957,14 @@ function TheaterDashboardContent() {
                     >
                       {busy
                         ? "Saving Screen..."
+                        : editingScreenId
+                        ? `Update Screen (${selectedSeats.length} Seats)`
                         : `Save Screen (${selectedSeats.length} Seats)`}
                     </Button>
                   </div>
                 </Card>
               )}
             </>
-          )}
-
-          {activeSection === "screens" && (
-            <div className="space-y-3">
-              {theater.screens.length === 0 ? (
-                <Card>
-                  <p className="text-[14px] text-[#6b7280]">
-                    No screens added yet. Use &ldquo;Add Screen &amp;
-                    Layout&rdquo; to create your first screen.
-                  </p>
-                </Card>
-              ) : (
-                theater.screens.map((sc) => (
-                  <Card key={sc.id} className="p-5">
-                    <div className="flex items-center justify-between gap-4">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="text-[16px] font-semibold text-[#111827]">
-                            {sc.name}
-                          </h3>
-                          <Badge tone="rose">{sc.screenType}</Badge>
-                        </div>
-                        <p className="mt-1 text-[13px] text-[#6b7280]">
-                          Grid: {sc.rows} rows × {sc.seatsPerRow} cols ·{" "}
-                          <strong>{sc.totalSeats} active seats</strong>
-                        </p>
-                      </div>
-                      <Link href="/dashboard/admin">
-                        <Button size="sm" variant="outline">
-                          Schedule Showtime
-                        </Button>
-                      </Link>
-                    </div>
-                  </Card>
-                ))
-              )}
-            </div>
           )}
         </>
       )}

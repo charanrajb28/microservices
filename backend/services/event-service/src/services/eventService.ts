@@ -248,6 +248,14 @@ export class EventService {
         throw new NotFoundError('Theater not found');
       }
 
+      const existingScreen = await client.query(
+        'SELECT id FROM screens WHERE theater_id = $1 AND LOWER(name) = LOWER($2)',
+        [theaterId, input.name.trim()]
+      );
+      if (existingScreen.rows.length > 0) {
+        throw new ConflictError(`Screen "${input.name.trim()}" already exists in this theater`);
+      }
+
       const res = await client.query<{
         id: string;
         theater_id: string;
@@ -288,6 +296,150 @@ export class EventService {
             insertedCount++;
           }
         }
+      }
+
+      return {
+        id: sc.id,
+        theaterId: sc.theater_id,
+        name: sc.name,
+        screenType: sc.screen_type,
+        rows: sc.rows,
+        seatsPerRow: sc.seats_per_row,
+        totalSeats: insertedCount,
+      };
+    });
+  }
+
+  async getScreenWithSeats(theaterId: string, screenId: string) {
+    const scRes = await this.pool.query<{
+      id: string;
+      theater_id: string;
+      name: string;
+      screen_type: string;
+      rows: number;
+      seats_per_row: number;
+    }>(
+      `SELECT id, theater_id, name, screen_type, rows, seats_per_row
+       FROM screens
+       WHERE id = $1 AND theater_id = $2`,
+      [screenId, theaterId]
+    );
+    if (scRes.rows.length === 0) {
+      throw new NotFoundError('Screen not found');
+    }
+    const sc = scRes.rows[0];
+
+    const seatsRes = await this.pool.query<{
+      grid_row: number;
+      grid_col: number;
+      row_label: string;
+      seat_number: number;
+      seat_code: string;
+      tier: string;
+    }>(
+      `SELECT COALESCE(grid_row, 1) AS grid_row,
+              COALESCE(grid_col, seat_number) AS grid_col,
+              row_label, seat_number, seat_code, tier
+       FROM screen_seats
+       WHERE screen_id = $1
+       ORDER BY row_label ASC, grid_col ASC, seat_number ASC`,
+      [screenId]
+    );
+
+    return {
+      screen: {
+        id: sc.id,
+        theaterId: sc.theater_id,
+        name: sc.name,
+        screenType: sc.screen_type,
+        rows: sc.rows,
+        seatsPerRow: sc.seats_per_row,
+        totalSeats: seatsRes.rows.length,
+      },
+      seats: seatsRes.rows.map((s) => ({
+        gridRow: Number(s.grid_row),
+        gridCol: Number(s.grid_col),
+        rowLabel: s.row_label,
+        seatNumber: s.seat_number,
+        seatCode: s.seat_code,
+        tier: s.tier,
+      })),
+    };
+  }
+
+  async updateScreen(
+    theaterId: string,
+    screenId: string,
+    input: {
+      name: string;
+      screenType?: string;
+      rows?: number;
+      seatsPerRow?: number;
+      seats?: Array<{
+        gridRow?: number;
+        gridCol?: number;
+        rowLabel: string;
+        seatNumber: number;
+        seatCode: string;
+        tier: string;
+      }>;
+    }
+  ): Promise<ScreenDto> {
+    const rowCount = Math.min(12, Math.max(1, input.rows ?? 5));
+    const cols = Math.min(20, Math.max(2, input.seatsPerRow ?? 8));
+
+    return withTransaction(this.pool, async (client) => {
+      const existing = await client.query(
+        'SELECT id FROM screens WHERE id = $1 AND theater_id = $2',
+        [screenId, theaterId]
+      );
+      if (existing.rows.length === 0) {
+        throw new NotFoundError('Screen not found');
+      }
+
+      const dup = await client.query(
+        'SELECT id FROM screens WHERE theater_id = $1 AND LOWER(name) = LOWER($2) AND id <> $3',
+        [theaterId, input.name.trim(), screenId]
+      );
+      if (dup.rows.length > 0) {
+        throw new ConflictError(`Screen "${input.name.trim()}" already exists in this theater`);
+      }
+
+      const res = await client.query<{
+        id: string;
+        theater_id: string;
+        name: string;
+        screen_type: string;
+        rows: number;
+        seats_per_row: number;
+      }>(
+        `UPDATE screens
+         SET name = $1, screen_type = $2, rows = $3, seats_per_row = $4
+         WHERE id = $5 AND theater_id = $6
+         RETURNING id, theater_id, name, screen_type, rows, seats_per_row`,
+        [input.name.trim(), (input.screenType || 'STANDARD').trim(), rowCount, cols, screenId, theaterId]
+      );
+      const sc = res.rows[0];
+
+      let insertedCount = 0;
+      if (input.seats && input.seats.length > 0) {
+        await client.query('DELETE FROM screen_seats WHERE screen_id = $1', [screenId]);
+        for (const s of input.seats) {
+          const gridRow = s.gridRow ?? (s.rowLabel.trim().toUpperCase().charCodeAt(0) - 64);
+          const gridCol = s.gridCol ?? s.seatNumber;
+          await client.query(
+            `INSERT INTO screen_seats (screen_id, grid_row, grid_col, row_label, seat_number, seat_code, tier)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+            [screenId, gridRow, gridCol, s.rowLabel.trim(), s.seatNumber, s.seatCode.trim(), s.tier.trim()]
+          );
+          insertedCount++;
+        }
+      } else {
+        const countRes = await client.query<{ count: string }>(
+          'SELECT COUNT(*)::text AS count FROM screen_seats WHERE screen_id = $1',
+          [screenId]
+        );
+        insertedCount = Number(countRes.rows[0]?.count || 0);
       }
 
       return {

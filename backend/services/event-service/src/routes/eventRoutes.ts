@@ -128,6 +128,31 @@ export function createEventRouter(eventService: EventService): Router {
   );
 
   router.get(
+    '/theaters/:theaterId/screens/:screenId',
+    asyncHandler(async (req, res) => {
+      const result = await eventService.getScreenWithSeats(
+        String(req.params.theaterId),
+        String(req.params.screenId)
+      );
+      res.json({ success: true, data: result });
+    })
+  );
+
+  router.put(
+    '/theaters/:theaterId/screens/:screenId',
+    requireRoles(UserRole.ADMIN),
+    validateBody(createScreenSchema),
+    asyncHandler(async (req, res) => {
+      const screen = await eventService.updateScreen(
+        String(req.params.theaterId),
+        String(req.params.screenId),
+        req.body
+      );
+      res.json({ success: true, data: screen });
+    })
+  );
+
+  router.get(
     '/:id',
     asyncHandler(async (req, res) => {
       const result = await eventService.getShowWithSeats(String(req.params.id));
