@@ -13,11 +13,25 @@ const createShowSchema = z.object({
   title: z.string().min(2).max(255),
   description: z.string().max(1000).optional(),
   category: z.string().max(64).optional(),
-  venue: z.string().min(2).max(255),
+  venue: z.string().min(2).max(255).optional(),
   city: z.string().max(128).optional(),
+  screenId: z.string().uuid().optional(),
   showTime: z.string().min(1),
   price: z.number().positive(),
   currency: z.string().max(10).optional(),
+  rows: z.number().int().min(1).max(12).optional(),
+  seatsPerRow: z.number().int().min(2).max(20).optional(),
+});
+
+const createTheaterSchema = z.object({
+  name: z.string().min(2).max(255),
+  city: z.string().min(2).max(128),
+  address: z.string().max(500).optional(),
+});
+
+const createScreenSchema = z.object({
+  name: z.string().min(1).max(128),
+  screenType: z.string().max(64).optional(),
   rows: z.number().int().min(1).max(12).optional(),
   seatsPerRow: z.number().int().min(2).max(20).optional(),
 });
@@ -59,6 +73,37 @@ export function createEventRouter(eventService: EventService): Router {
         req.query.category as string | undefined
       );
       res.json({ success: true, data: shows });
+    })
+  );
+
+  router.get(
+    '/theaters',
+    asyncHandler(async (_req, res) => {
+      const theaters = await eventService.listTheaters();
+      res.json({ success: true, data: theaters });
+    })
+  );
+
+  router.post(
+    '/theaters',
+    requireRoles(UserRole.ADMIN),
+    validateBody(createTheaterSchema),
+    asyncHandler(async (req, res) => {
+      const theater = await eventService.createTheater(req.body);
+      res.status(201).json({ success: true, data: theater });
+    })
+  );
+
+  router.post(
+    '/theaters/:theaterId/screens',
+    requireRoles(UserRole.ADMIN),
+    validateBody(createScreenSchema),
+    asyncHandler(async (req, res) => {
+      const screen = await eventService.createScreen(
+        String(req.params.theaterId),
+        req.body
+      );
+      res.status(201).json({ success: true, data: screen });
     })
   );
 

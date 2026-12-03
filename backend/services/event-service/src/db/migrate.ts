@@ -4,6 +4,35 @@ import { StructuredLogger } from '@college-library/logger';
 const MIGRATION_SQL = `
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
+CREATE TABLE IF NOT EXISTS theaters (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name VARCHAR(255) NOT NULL,
+  city VARCHAR(128) NOT NULL DEFAULT 'Bengaluru',
+  address VARCHAR(500),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS screens (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  theater_id UUID NOT NULL REFERENCES theaters(id) ON DELETE CASCADE,
+  name VARCHAR(128) NOT NULL,
+  screen_type VARCHAR(64) NOT NULL DEFAULT 'STANDARD',
+  rows INTEGER NOT NULL DEFAULT 5,
+  seats_per_row INTEGER NOT NULL DEFAULT 8,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (theater_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS screen_seats (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  screen_id UUID NOT NULL REFERENCES screens(id) ON DELETE CASCADE,
+  row_label VARCHAR(8) NOT NULL,
+  seat_number INTEGER NOT NULL,
+  seat_code VARCHAR(16) NOT NULL,
+  tier VARCHAR(32) NOT NULL DEFAULT 'REGULAR',
+  UNIQUE (screen_id, seat_code)
+);
+
 CREATE TABLE IF NOT EXISTS shows (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   title VARCHAR(255) NOT NULL,
@@ -11,6 +40,9 @@ CREATE TABLE IF NOT EXISTS shows (
   category VARCHAR(64) NOT NULL DEFAULT 'CONCERT',
   venue VARCHAR(255) NOT NULL,
   city VARCHAR(128) NOT NULL DEFAULT 'Bengaluru',
+  theater_id UUID REFERENCES theaters(id) ON DELETE SET NULL,
+  screen_id UUID REFERENCES screens(id) ON DELETE SET NULL,
+  screen_name VARCHAR(128),
   show_time TIMESTAMPTZ NOT NULL,
   price NUMERIC(10, 2) NOT NULL DEFAULT 250.00,
   currency VARCHAR(10) NOT NULL DEFAULT 'INR',
@@ -19,18 +51,25 @@ CREATE TABLE IF NOT EXISTS shows (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE shows ADD COLUMN IF NOT EXISTS theater_id UUID REFERENCES theaters(id) ON DELETE SET NULL;
+ALTER TABLE shows ADD COLUMN IF NOT EXISTS screen_id UUID REFERENCES screens(id) ON DELETE SET NULL;
+ALTER TABLE shows ADD COLUMN IF NOT EXISTS screen_name VARCHAR(128);
+
 CREATE TABLE IF NOT EXISTS seats (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   show_id UUID NOT NULL REFERENCES shows(id) ON DELETE CASCADE,
   row_label VARCHAR(8) NOT NULL,
   seat_number INTEGER NOT NULL,
   seat_code VARCHAR(16) NOT NULL,
+  tier VARCHAR(32) NOT NULL DEFAULT 'REGULAR',
   status VARCHAR(32) NOT NULL DEFAULT 'AVAILABLE',
   locked_by UUID,
   locked_until TIMESTAMPTZ,
   booked_by UUID,
   UNIQUE (show_id, seat_code)
 );
+
+ALTER TABLE seats ADD COLUMN IF NOT EXISTS tier VARCHAR(32) NOT NULL DEFAULT 'REGULAR';
 
 CREATE TABLE IF NOT EXISTS processed_events (
   event_id UUID PRIMARY KEY,
@@ -89,6 +128,43 @@ export async function runMigrations(pool: Pool, logger: StructuredLogger): Promi
       }
     }
     logger.info('Seeded sample shows and seats');
+  }
+
+  // Seed default theater & screens if empty
+  const theaterCountRes = await pool.query<{ count: string }>('SELECT COUNT(*)::text AS count FROM theaters');
+  if (Number(theaterCountRes.rows[0]?.count || 0) === 0) {
+    const tRes = await pool.query<{ id: string }>(
+      `INSERT INTO theaters (name, city, address)
+       VALUES ($1, $2, $3)
+       RETURNING id`,
+      ['ShowBook Multiplex IMAX', 'Bengaluru', 'MG Road, Bengaluru']
+    );
+    const theaterId = tRes.rows[0].id;
+    const screens = [
+      { name: 'Screen 1 - IMAX', type: 'IMAX', rows: 5, cols: 8 },
+      { name: 'Screen 2 - Dolby Atmos', type: 'DOLBY_ATMOS', rows: 4, cols: 8 },
+    ];
+    for (const sc of screens) {
+      const scRes = await pool.query<{ id: string }>(
+        `INSERT INTO screens (theater_id, name, screen_type, rows, seats_per_row)
+         VALUES ($1, $2, $3, $4, $5)
+         RETURNING id`,
+        [theaterId, sc.name, sc.type, sc.rows, sc.cols]
+      );
+      const screenId = scRes.rows[0].id;
+      for (let r = 0; r < sc.rows; r++) {
+        const rowLabel = String.fromCharCode(65 + r);
+        const tier = r === sc.rows - 1 ? 'RECLINER' : r >= Math.floor(sc.rows / 2) ? 'PREMIUM' : 'REGULAR';
+        for (let c = 1; c <= sc.cols; c++) {
+          await pool.query(
+            `INSERT INTO screen_seats (screen_id, row_label, seat_number, seat_code, tier)
+             VALUES ($1, $2, $3, $4, $5)`,
+            [screenId, rowLabel, c, `${rowLabel}${c}`, tier]
+          );
+        }
+      }
+    }
+    logger.info('Seeded default theater, screens, and screen seat templates');
   }
 
   logger.info('Event Service database migrations completed');

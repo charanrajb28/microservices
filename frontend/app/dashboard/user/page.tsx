@@ -13,6 +13,7 @@ interface ShowItem {
   category: string;
   venue: string;
   city: string;
+  screenName?: string | null;
   showTime: string;
   price: number;
   currency: string;
@@ -27,6 +28,7 @@ interface SeatItem {
   rowLabel: string;
   seatNumber: number;
   seatCode: string;
+  tier?: string;
   status: "AVAILABLE" | "LOCKED" | "BOOKED";
   lockedBy: string | null;
   lockedUntil: string | null;
@@ -364,8 +366,12 @@ export default function UserPortalPage() {
                       {selectedShow.title}
                     </h2>
                     <p className="text-[13px] text-[#4b5563]">
-                      {selectedShow.venue}, {selectedShow.city} ·{" "}
-                      {selectedShow.currency} {selectedShow.price} per ticket
+                      {selectedShow.venue}
+                      {selectedShow.screenName
+                        ? ` · ${selectedShow.screenName}`
+                        : ""}
+                      , {selectedShow.city} · {selectedShow.currency}{" "}
+                      {selectedShow.price} per ticket
                     </p>
                   </div>
                   <Button

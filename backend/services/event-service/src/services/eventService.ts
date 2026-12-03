@@ -9,6 +9,24 @@ import {
 import { SeatStatus, ShowStatus } from '@college-library/shared-types';
 import { config } from '../config';
 
+export interface ScreenDto {
+  id: string;
+  theaterId: string;
+  name: string;
+  screenType: string;
+  rows: number;
+  seatsPerRow: number;
+  totalSeats: number;
+}
+
+export interface TheaterDto {
+  id: string;
+  name: string;
+  city: string;
+  address: string | null;
+  screens: ScreenDto[];
+}
+
 export interface ShowDto {
   id: string;
   title: string;
@@ -16,6 +34,9 @@ export interface ShowDto {
   category: string;
   venue: string;
   city: string;
+  theaterId: string | null;
+  screenId: string | null;
+  screenName: string | null;
   showTime: string;
   price: number;
   currency: string;
@@ -30,6 +51,7 @@ export interface SeatDto {
   rowLabel: string;
   seatNumber: number;
   seatCode: string;
+  tier: string;
   status: SeatStatus;
   lockedBy: string | null;
   lockedUntil: string | null;
@@ -69,6 +91,9 @@ export class EventService {
       category: string;
       venue: string;
       city: string;
+      theater_id: string | null;
+      screen_id: string | null;
+      screen_name: string | null;
       show_time: string;
       price: string;
       currency: string;
@@ -77,6 +102,7 @@ export class EventService {
       available_seats: string;
     }>(
       `SELECT s.id, s.title, s.description, s.category, s.venue, s.city,
+              s.theater_id, s.screen_id, s.screen_name,
               s.show_time, s.price::text, s.currency, s.status,
               COUNT(st.id)::text AS total_seats,
               COUNT(st.id) FILTER (
@@ -98,6 +124,9 @@ export class EventService {
       category: r.category,
       venue: r.venue,
       city: r.city,
+      theaterId: r.theater_id,
+      screenId: r.screen_id,
+      screenName: r.screen_name,
       showTime: r.show_time,
       price: Number(r.price),
       currency: r.currency,
@@ -105,6 +134,130 @@ export class EventService {
       totalSeats: Number(r.total_seats),
       availableSeats: Number(r.available_seats),
     }));
+  }
+
+  async listTheaters(): Promise<TheaterDto[]> {
+    const theatersRes = await this.pool.query<{
+      id: string;
+      name: string;
+      city: string;
+      address: string | null;
+    }>(`SELECT id, name, city, address FROM theaters ORDER BY city ASC, name ASC`);
+
+    const screensRes = await this.pool.query<{
+      id: string;
+      theater_id: string;
+      name: string;
+      screen_type: string;
+      rows: number;
+      seats_per_row: number;
+    }>(`SELECT id, theater_id, name, screen_type, rows, seats_per_row FROM screens ORDER BY name ASC`);
+
+    const screenMap = new Map<string, ScreenDto[]>();
+    for (const sc of screensRes.rows) {
+      const list = screenMap.get(sc.theater_id) || [];
+      list.push({
+        id: sc.id,
+        theaterId: sc.theater_id,
+        name: sc.name,
+        screenType: sc.screen_type,
+        rows: sc.rows,
+        seatsPerRow: sc.seats_per_row,
+        totalSeats: sc.rows * sc.seats_per_row,
+      });
+      screenMap.set(sc.theater_id, list);
+    }
+
+    return theatersRes.rows.map((t) => ({
+      id: t.id,
+      name: t.name,
+      city: t.city,
+      address: t.address,
+      screens: screenMap.get(t.id) || [],
+    }));
+  }
+
+  async createTheater(input: {
+    name: string;
+    city: string;
+    address?: string;
+  }): Promise<TheaterDto> {
+    const res = await this.pool.query<{
+      id: string;
+      name: string;
+      city: string;
+      address: string | null;
+    }>(
+      `INSERT INTO theaters (name, city, address)
+       VALUES ($1, $2, $3)
+       RETURNING id, name, city, address`,
+      [input.name.trim(), input.city.trim(), input.address?.trim() || null]
+    );
+    const t = res.rows[0];
+    return {
+      id: t.id,
+      name: t.name,
+      city: t.city,
+      address: t.address,
+      screens: [],
+    };
+  }
+
+  async createScreen(
+    theaterId: string,
+    input: {
+      name: string;
+      screenType?: string;
+      rows?: number;
+      seatsPerRow?: number;
+    }
+  ): Promise<ScreenDto> {
+    const rowCount = Math.min(12, Math.max(1, input.rows ?? 5));
+    const cols = Math.min(20, Math.max(2, input.seatsPerRow ?? 8));
+
+    return withTransaction(this.pool, async (client) => {
+      const theaterCheck = await client.query('SELECT id FROM theaters WHERE id = $1', [theaterId]);
+      if (theaterCheck.rows.length === 0) {
+        throw new NotFoundError('Theater not found');
+      }
+
+      const res = await client.query<{
+        id: string;
+        theater_id: string;
+        name: string;
+        screen_type: string;
+        rows: number;
+        seats_per_row: number;
+      }>(
+        `INSERT INTO screens (theater_id, name, screen_type, rows, seats_per_row)
+         VALUES ($1, $2, $3, $4, $5)
+         RETURNING id, theater_id, name, screen_type, rows, seats_per_row`,
+        [theaterId, input.name.trim(), (input.screenType || 'STANDARD').trim(), rowCount, cols]
+      );
+      const sc = res.rows[0];
+
+      for (let r = 0; r < rowCount; r++) {
+        const rowLabel = String.fromCharCode(65 + r);
+        const tier = r === rowCount - 1 ? 'RECLINER' : r >= Math.floor(rowCount / 2) ? 'PREMIUM' : 'REGULAR';
+        for (let c = 1; c <= cols; c++) {
+          await client.query(
+            `INSERT INTO screen_seats (screen_id, row_label, seat_number, seat_code, tier)
+             VALUES ($1, $2, $3, $4, $5)`,
+            [sc.id, rowLabel, c, `${rowLabel}${c}`, tier]
+          );
+        }
+      }
+
+      return {
+        id: sc.id,
+        theaterId: sc.theater_id,
+        name: sc.name,
+        screenType: sc.screen_type,
+        rows: sc.rows,
+        seatsPerRow: sc.seats_per_row,
+        totalSeats: sc.rows * sc.seats_per_row,
+      };
+    });
   }
 
   async getShowWithSeats(showId: string): Promise<{ show: ShowDto; seats: SeatDto[] }> {
@@ -120,11 +273,12 @@ export class EventService {
       row_label: string;
       seat_number: number;
       seat_code: string;
+      tier: string;
       status: string;
       locked_by: string | null;
       locked_until: string | null;
     }>(
-      `SELECT id, show_id, row_label, seat_number, seat_code, status, locked_by, locked_until
+      `SELECT id, show_id, row_label, seat_number, seat_code, COALESCE(tier, 'REGULAR') AS tier, status, locked_by, locked_until
        FROM seats
        WHERE show_id = $1
        ORDER BY row_label ASC, seat_number ASC`,
@@ -144,6 +298,7 @@ export class EventService {
         rowLabel: row.row_label,
         seatNumber: row.seat_number,
         seatCode: row.seat_code,
+        tier: row.tier,
         status: isExpiredLock ? SeatStatus.AVAILABLE : (row.status as SeatStatus),
         lockedBy: isExpiredLock ? null : row.locked_by,
         lockedUntil: isExpiredLock ? null : row.locked_until,
@@ -157,28 +312,86 @@ export class EventService {
     title: string;
     description?: string;
     category?: string;
-    venue: string;
+    venue?: string;
     city?: string;
+    screenId?: string;
     showTime: string;
     price: number;
     currency?: string;
     rows?: number;
     seatsPerRow?: number;
   }) {
-    const rowCount = Math.min(12, Math.max(1, input.rows ?? 4));
-    const cols = Math.min(20, Math.max(2, input.seatsPerRow ?? 8));
-
     const showId = await withTransaction(this.pool, async (client) => {
+      let theaterId: string | null = null;
+      let screenId: string | null = null;
+      let screenName: string | null = null;
+      let venue = input.venue?.trim() || '';
+      let city = (input.city || 'Bengaluru').trim();
+
+      let templateSeats: Array<{
+        row_label: string;
+        seat_number: number;
+        seat_code: string;
+        tier: string;
+      }> = [];
+
+      if (input.screenId) {
+        const scRes = await client.query<{
+          screen_id: string;
+          screen_name: string;
+          theater_id: string;
+          theater_name: string;
+          theater_city: string;
+        }>(
+          `SELECT sc.id AS screen_id, sc.name AS screen_name,
+                  t.id AS theater_id, t.name AS theater_name, t.city AS theater_city
+           FROM screens sc
+           JOIN theaters t ON t.id = sc.theater_id
+           WHERE sc.id = $1`,
+          [input.screenId]
+        );
+        if (scRes.rows.length === 0) {
+          throw new NotFoundError('Selected screen not found');
+        }
+        const info = scRes.rows[0];
+        theaterId = info.theater_id;
+        screenId = info.screen_id;
+        screenName = info.screen_name;
+        venue = info.theater_name;
+        city = info.theater_city;
+
+        const tmplRes = await client.query<{
+          row_label: string;
+          seat_number: number;
+          seat_code: string;
+          tier: string;
+        }>(
+          `SELECT row_label, seat_number, seat_code, tier
+           FROM screen_seats
+           WHERE screen_id = $1
+           ORDER BY row_label ASC, seat_number ASC`,
+          [screenId]
+        );
+        templateSeats = tmplRes.rows;
+      }
+
+      if (!venue) {
+        throw new ValidationError('Either screenId or venue is required');
+      }
+
       const res = await client.query<{ id: string }>(
-        `INSERT INTO shows (title, description, category, venue, city, show_time, price, currency, status)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        `INSERT INTO shows (title, description, category, venue, city, theater_id, screen_id, screen_name, show_time, price, currency, status)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
          RETURNING id`,
         [
           input.title.trim(),
           input.description || null,
           (input.category || 'CONCERT').toUpperCase(),
-          input.venue.trim(),
-          (input.city || 'Bengaluru').trim(),
+          venue,
+          city,
+          theaterId,
+          screenId,
+          screenName,
           input.showTime,
           input.price,
           input.currency || 'INR',
@@ -187,14 +400,27 @@ export class EventService {
       );
       const id = res.rows[0].id;
 
-      for (let r = 0; r < rowCount; r++) {
-        const rowLabel = String.fromCharCode(65 + r);
-        for (let c = 1; c <= cols; c++) {
+      if (templateSeats.length > 0) {
+        for (const ts of templateSeats) {
           await client.query(
-            `INSERT INTO seats (show_id, row_label, seat_number, seat_code)
-             VALUES ($1, $2, $3, $4)`,
-            [id, rowLabel, c, `${rowLabel}${c}`]
+            `INSERT INTO seats (show_id, row_label, seat_number, seat_code, tier)
+             VALUES ($1, $2, $3, $4, $5)`,
+            [id, ts.row_label, ts.seat_number, ts.seat_code, ts.tier]
           );
+        }
+      } else {
+        const rowCount = Math.min(12, Math.max(1, input.rows ?? 4));
+        const cols = Math.min(20, Math.max(2, input.seatsPerRow ?? 8));
+        for (let r = 0; r < rowCount; r++) {
+          const rowLabel = String.fromCharCode(65 + r);
+          const tier = r === rowCount - 1 ? 'PREMIUM' : 'REGULAR';
+          for (let c = 1; c <= cols; c++) {
+            await client.query(
+              `INSERT INTO seats (show_id, row_label, seat_number, seat_code, tier)
+               VALUES ($1, $2, $3, $4, $5)`,
+              [id, rowLabel, c, `${rowLabel}${c}`, tier]
+            );
+          }
         }
       }
 

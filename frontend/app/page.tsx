@@ -14,6 +14,7 @@ interface ShowItem {
   category: string;
   venue: string;
   city: string;
+  screenName?: string | null;
   showTime: string;
   price: number;
   currency: string;
@@ -289,6 +290,7 @@ export default function HomePage() {
                       </h3>
                       <p className="mt-1 text-[13px] text-[#4b5563]">
                         {show.venue}
+                        {show.screenName ? ` · ${show.screenName}` : ""}
                       </p>
                       <p className="mt-1 text-[12px] text-[#6b7280]">
                         {new Date(show.showTime).toLocaleString()}
