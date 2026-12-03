@@ -151,7 +151,15 @@ export class EventService {
       screen_type: string;
       rows: number;
       seats_per_row: number;
-    }>(`SELECT id, theater_id, name, screen_type, rows, seats_per_row FROM screens ORDER BY name ASC`);
+      total_seats: string;
+    }>(
+      `SELECT sc.id, sc.theater_id, sc.name, sc.screen_type, sc.rows, sc.seats_per_row,
+              COUNT(ss.id)::text AS total_seats
+       FROM screens sc
+       LEFT JOIN screen_seats ss ON ss.screen_id = sc.id
+       GROUP BY sc.id
+       ORDER BY sc.name ASC`
+    );
 
     const screenMap = new Map<string, ScreenDto[]>();
     for (const sc of screensRes.rows) {
@@ -163,7 +171,7 @@ export class EventService {
         screenType: sc.screen_type,
         rows: sc.rows,
         seatsPerRow: sc.seats_per_row,
-        totalSeats: sc.rows * sc.seats_per_row,
+        totalSeats: Number(sc.total_seats) || sc.rows * sc.seats_per_row,
       });
       screenMap.set(sc.theater_id, list);
     }
@@ -175,6 +183,15 @@ export class EventService {
       address: t.address,
       screens: screenMap.get(t.id) || [],
     }));
+  }
+
+  async getTheaterById(theaterId: string): Promise<TheaterDto> {
+    const theaters = await this.listTheaters();
+    const theater = theaters.find((t) => t.id === theaterId);
+    if (!theater) {
+      throw new NotFoundError('Theater not found');
+    }
+    return theater;
   }
 
   async createTheater(input: {
@@ -210,6 +227,12 @@ export class EventService {
       screenType?: string;
       rows?: number;
       seatsPerRow?: number;
+      seats?: Array<{
+        rowLabel: string;
+        seatNumber: number;
+        seatCode: string;
+        tier: string;
+      }>;
     }
   ): Promise<ScreenDto> {
     const rowCount = Math.min(12, Math.max(1, input.rows ?? 5));
@@ -236,15 +259,28 @@ export class EventService {
       );
       const sc = res.rows[0];
 
-      for (let r = 0; r < rowCount; r++) {
-        const rowLabel = String.fromCharCode(65 + r);
-        const tier = r === rowCount - 1 ? 'RECLINER' : r >= Math.floor(rowCount / 2) ? 'PREMIUM' : 'REGULAR';
-        for (let c = 1; c <= cols; c++) {
+      let insertedCount = 0;
+      if (input.seats && input.seats.length > 0) {
+        for (const s of input.seats) {
           await client.query(
             `INSERT INTO screen_seats (screen_id, row_label, seat_number, seat_code, tier)
              VALUES ($1, $2, $3, $4, $5)`,
-            [sc.id, rowLabel, c, `${rowLabel}${c}`, tier]
+            [sc.id, s.rowLabel.trim(), s.seatNumber, s.seatCode.trim(), s.tier.trim()]
           );
+          insertedCount++;
+        }
+      } else {
+        for (let r = 0; r < rowCount; r++) {
+          const rowLabel = String.fromCharCode(65 + r);
+          const tier = r === rowCount - 1 ? 'RECLINER' : r >= Math.floor(rowCount / 2) ? 'PREMIUM' : 'REGULAR';
+          for (let c = 1; c <= cols; c++) {
+            await client.query(
+              `INSERT INTO screen_seats (screen_id, row_label, seat_number, seat_code, tier)
+               VALUES ($1, $2, $3, $4, $5)`,
+              [sc.id, rowLabel, c, `${rowLabel}${c}`, tier]
+            );
+            insertedCount++;
+          }
         }
       }
 
@@ -255,7 +291,7 @@ export class EventService {
         screenType: sc.screen_type,
         rows: sc.rows,
         seatsPerRow: sc.seats_per_row,
-        totalSeats: sc.rows * sc.seats_per_row,
+        totalSeats: insertedCount,
       };
     });
   }

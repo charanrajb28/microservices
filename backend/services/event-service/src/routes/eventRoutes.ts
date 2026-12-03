@@ -34,6 +34,16 @@ const createScreenSchema = z.object({
   screenType: z.string().max(64).optional(),
   rows: z.number().int().min(1).max(12).optional(),
   seatsPerRow: z.number().int().min(2).max(20).optional(),
+  seats: z
+    .array(
+      z.object({
+        rowLabel: z.string().min(1).max(8),
+        seatNumber: z.number().int().min(1).max(30),
+        seatCode: z.string().min(1).max(16),
+        tier: z.string().min(1).max(32),
+      })
+    )
+    .optional(),
 });
 
 const statusSchema = z.object({
@@ -81,6 +91,14 @@ export function createEventRouter(eventService: EventService): Router {
     asyncHandler(async (_req, res) => {
       const theaters = await eventService.listTheaters();
       res.json({ success: true, data: theaters });
+    })
+  );
+
+  router.get(
+    '/theaters/:theaterId',
+    asyncHandler(async (req, res) => {
+      const theater = await eventService.getTheaterById(String(req.params.theaterId));
+      res.json({ success: true, data: theater });
     })
   );
 

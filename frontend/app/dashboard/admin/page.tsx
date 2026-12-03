@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { DashboardShell, NavItem } from "@/components/DashboardShell";
@@ -82,14 +83,6 @@ export default function AdminPortalPage() {
     address: "",
   });
 
-  const [screenForm, setScreenForm] = useState({
-    theaterId: "",
-    name: "",
-    screenType: "IMAX",
-    rows: 5,
-    seatsPerRow: 8,
-  });
-
   const [showForm, setShowForm] = useState({
     title: "",
     description: "",
@@ -115,11 +108,6 @@ export default function AdminPortalPage() {
       setShows(showsRes.data);
       setBookings(bookingsRes.data);
       setPaymentStats(statsRes.data);
-      if (theatersRes.data.length > 0) {
-        setScreenForm((prev) =>
-          prev.theaterId ? prev : { ...prev, theaterId: theatersRes.data[0].id }
-        );
-      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to load admin data"
@@ -150,35 +138,6 @@ export default function AdminPortalPage() {
       setError(
         err instanceof Error ? err.message : "Failed to register theater"
       );
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleCreateScreen = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!screenForm.theaterId) {
-      setError("Please select a theater first.");
-      return;
-    }
-    setBusy(true);
-    setError("");
-    setMessage("");
-    try {
-      await apiRequest(`/api/events/theaters/${screenForm.theaterId}/screens`, {
-        method: "POST",
-        body: JSON.stringify({
-          name: screenForm.name,
-          screenType: screenForm.screenType,
-          rows: Number(screenForm.rows),
-          seatsPerRow: Number(screenForm.seatsPerRow),
-        }),
-      });
-      setMessage(`Added "${screenForm.name}" with seat template.`);
-      setScreenForm((prev) => ({ ...prev, name: "" }));
-      await loadAdminData();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to add screen");
     } finally {
       setBusy(false);
     }
@@ -285,150 +244,78 @@ export default function AdminPortalPage() {
 
       {activeSection === "theaters" && (
         <div className="space-y-6">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            {/* Register Theater */}
-            <Card>
-              <h2 className="text-[18px] font-bold text-[#111827]">
-                1. Register Theater / Venue
-              </h2>
-              <form onSubmit={handleCreateTheater} className="mt-4 space-y-3">
-                <input
-                  required
-                  type="text"
-                  placeholder="Theater Name (e.g. PVR Forum IMAX)"
-                  value={theaterForm.name}
-                  onChange={(e) =>
-                    setTheaterForm({ ...theaterForm, name: e.target.value })
-                  }
-                  className="h-10 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
-                />
-                <input
-                  required
-                  type="text"
-                  placeholder="City"
-                  value={theaterForm.city}
-                  onChange={(e) =>
-                    setTheaterForm({ ...theaterForm, city: e.target.value })
-                  }
-                  className="h-10 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
-                />
-                <input
-                  type="text"
-                  placeholder="Address (Optional)"
-                  value={theaterForm.address}
-                  onChange={(e) =>
-                    setTheaterForm({ ...theaterForm, address: e.target.value })
-                  }
-                  className="h-10 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
-                />
+          {/* Register Theater */}
+          <Card>
+            <h2 className="text-[18px] font-bold text-[#111827]">
+              Register a New Theater / Venue
+            </h2>
+            <p className="mt-1 text-[13px] text-[#6b7280]">
+              Create a theater, then open its dashboard to add screens, seat
+              classes, and coordinate layouts.
+            </p>
+            <form
+              onSubmit={handleCreateTheater}
+              className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3"
+            >
+              <input
+                required
+                type="text"
+                placeholder="Theater Name (e.g. PVR Forum IMAX)"
+                value={theaterForm.name}
+                onChange={(e) =>
+                  setTheaterForm({ ...theaterForm, name: e.target.value })
+                }
+                className="h-10 rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
+              />
+              <input
+                required
+                type="text"
+                placeholder="City"
+                value={theaterForm.city}
+                onChange={(e) =>
+                  setTheaterForm({ ...theaterForm, city: e.target.value })
+                }
+                className="h-10 rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
+              />
+              <input
+                type="text"
+                placeholder="Address (Optional)"
+                value={theaterForm.address}
+                onChange={(e) =>
+                  setTheaterForm({ ...theaterForm, address: e.target.value })
+                }
+                className="h-10 rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
+              />
+              <div className="md:col-span-3">
                 <Button type="submit" disabled={busy}>
                   Register Theater
                 </Button>
-              </form>
-            </Card>
-
-            {/* Add Screen + Seat Layout */}
-            <Card>
-              <h2 className="text-[18px] font-bold text-[#111827]">
-                2. Add Screen &amp; Seat Layout
-              </h2>
-              <form onSubmit={handleCreateScreen} className="mt-4 space-y-3">
-                <select
-                  required
-                  value={screenForm.theaterId}
-                  onChange={(e) =>
-                    setScreenForm({ ...screenForm, theaterId: e.target.value })
-                  }
-                  className="h-10 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
-                >
-                  <option value="">Select Theater...</option>
-                  {theaters.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name} ({t.city})
-                    </option>
-                  ))}
-                </select>
-                <div className="grid grid-cols-2 gap-3">
-                  <input
-                    required
-                    type="text"
-                    placeholder="Screen Name (e.g. Screen 1)"
-                    value={screenForm.name}
-                    onChange={(e) =>
-                      setScreenForm({ ...screenForm, name: e.target.value })
-                    }
-                    className="h-10 rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
-                  />
-                  <select
-                    value={screenForm.screenType}
-                    onChange={(e) =>
-                      setScreenForm({
-                        ...screenForm,
-                        screenType: e.target.value,
-                      })
-                    }
-                    className="h-10 rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
-                  >
-                    <option value="IMAX">IMAX</option>
-                    <option value="DOLBY_ATMOS">Dolby Atmos</option>
-                    <option value="STANDARD">Standard 2D</option>
-                    <option value="4DX">4DX</option>
-                  </select>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <input
-                    required
-                    type="number"
-                    min={1}
-                    max={12}
-                    placeholder="Rows"
-                    value={screenForm.rows}
-                    onChange={(e) =>
-                      setScreenForm({
-                        ...screenForm,
-                        rows: Number(e.target.value),
-                      })
-                    }
-                    className="h-10 rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
-                  />
-                  <input
-                    required
-                    type="number"
-                    min={2}
-                    max={20}
-                    placeholder="Seats per Row"
-                    value={screenForm.seatsPerRow}
-                    onChange={(e) =>
-                      setScreenForm({
-                        ...screenForm,
-                        seatsPerRow: Number(e.target.value),
-                      })
-                    }
-                    className="h-10 rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
-                  />
-                </div>
-                <Button type="submit" disabled={busy}>
-                  Add Screen &amp; Generate Seat Template
-                </Button>
-              </form>
-            </Card>
-          </div>
+              </div>
+            </form>
+          </Card>
 
           {/* Registered Theaters List */}
           <div className="space-y-3">
             {theaters.map((t) => (
               <Card key={t.id} className="p-5">
-                <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                   <div>
-                    <h3 className="text-[16px] font-bold text-[#111827]">
-                      {t.name}
-                    </h3>
-                    <p className="text-[13px] text-[#6b7280]">
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-[16px] font-bold text-[#111827]">
+                        {t.name}
+                      </h3>
+                      <Badge tone="blue">{t.screens.length} Screens</Badge>
+                    </div>
+                    <p className="mt-0.5 text-[13px] text-[#6b7280]">
                       {t.city}
                       {t.address ? ` · ${t.address}` : ""}
                     </p>
                   </div>
-                  <Badge tone="blue">{t.screens.length} Screens</Badge>
+                  <Link href={`/dashboard/admin/theaters/${t.id}`}>
+                    <Button size="sm" variant="primary">
+                      Open Theater Dashboard →
+                    </Button>
+                  </Link>
                 </div>
                 {t.screens.length > 0 && (
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -437,8 +324,7 @@ export default function AdminPortalPage() {
                         key={sc.id}
                         className="rounded-lg border border-[#e5e7eb] bg-[#f8fafc] px-3 py-1.5 text-[12px] font-medium text-[#374151]"
                       >
-                        {sc.name} ({sc.screenType}) · {sc.totalSeats} seats (
-                        {sc.rows}×{sc.seatsPerRow})
+                        {sc.name} ({sc.screenType}) · {sc.totalSeats} seats
                       </span>
                     ))}
                   </div>

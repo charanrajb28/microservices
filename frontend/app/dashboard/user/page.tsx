@@ -412,12 +412,21 @@ export default function UserPortalPage() {
 
                 {/* Seat Rows */}
                 <div className="space-y-3 overflow-x-auto pb-2">
-                  {seatsByRow.map(([rowLabel, rowSeats]) => (
-                    <div key={rowLabel} className="flex items-center gap-2.5">
-                      <span className="w-6 text-[13px] font-semibold text-[#6b7280]">
-                        {rowLabel}
-                      </span>
-                      <div className="flex flex-wrap gap-2">
+                  {seatsByRow.map(([rowLabel, rowSeats]) => {
+                    const rowTier = rowSeats[0]?.tier;
+                    return (
+                      <div key={rowLabel} className="flex items-center gap-2.5">
+                        <div className="flex w-24 shrink-0 items-center gap-1.5">
+                          <span className="w-5 text-[13px] font-semibold text-[#6b7280]">
+                            {rowLabel}
+                          </span>
+                          {rowTier && (
+                            <span className="truncate rounded bg-[#f3f4f6] px-1.5 py-0.5 text-[10px] font-medium text-[#4b5563]">
+                              {rowTier}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap gap-2">
                         {rowSeats.map((seat) => {
                           const isSelected = selectedSeatIds.includes(seat.id);
                           const isMine =
@@ -456,9 +465,10 @@ export default function UserPortalPage() {
                             </button>
                           );
                         })}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
                 {/* Checkout Bar */}
