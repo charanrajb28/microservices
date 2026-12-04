@@ -99,7 +99,7 @@ export default function UserPortalPage() {
   const loadOverview = useCallback(async () => {
     try {
       const [showsRes, bookingsRes, paymentsRes] = await Promise.all([
-        apiRequest<ShowItem[]>(`/api/events?q=${encodeURIComponent(query)}`),
+        apiRequest<ShowItem[]>("/api/events"),
         apiRequest<BookingItem[]>("/api/bookings/my"),
         apiRequest<PaymentItem[]>("/api/payments/my"),
       ]);
@@ -111,7 +111,23 @@ export default function UserPortalPage() {
         err instanceof Error ? err.message : "Failed to load portal data"
       );
     }
-  }, [query]);
+  }, []);
+
+  const handleSearchShows = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setBusy(true);
+    try {
+      const res = await apiRequest<ShowItem[]>(
+        `/api/events?q=${encodeURIComponent(query.trim())}`
+      );
+      setShows(res.data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Search failed");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const loadShowSeats = useCallback(async (showId: string) => {
     try {
@@ -295,7 +311,10 @@ export default function UserPortalPage() {
       {/* Section 1: Browse Shows — 1-Week BookMyShow Calendar & Showtimes */}
       {activeSection === "shows" && (
         <div className="space-y-5">
-          <div className="flex flex-col gap-3 sm:flex-row">
+          <form
+            onSubmit={handleSearchShows}
+            className="flex flex-col gap-3 sm:flex-row"
+          >
             <input
               type="text"
               value={query}
@@ -303,10 +322,20 @@ export default function UserPortalPage() {
               placeholder="Search movies, shows, cities, or theaters..."
               className="h-10 flex-1 rounded-lg border border-[#d1d5db] bg-white px-3.5 text-[14px] text-[#111827] placeholder-[#9ca3af] focus:border-[#f84464] focus:outline-none"
             />
-            <Button variant="outline" onClick={() => void loadOverview()}>
-              Refresh
+            <Button type="submit" variant="primary" disabled={busy}>
+              Search
             </Button>
-          </div>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setQuery("");
+                void loadOverview();
+              }}
+            >
+              Reset
+            </Button>
+          </form>
 
           <WeekCalendarStrip
             selectedDate={selectedDate}
