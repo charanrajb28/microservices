@@ -27,11 +27,27 @@ export interface TheaterDto {
   screens: ScreenDto[];
 }
 
+export interface CatalogShowDto {
+  id: string;
+  title: string;
+  showType: string;
+  category: string;
+  language: string;
+  durationMinutes: number;
+  description: string | null;
+  status: string;
+  createdAt: string;
+}
+
 export interface ShowDto {
   id: string;
   title: string;
   description: string | null;
   category: string;
+  showType: string;
+  language: string;
+  durationMinutes: number;
+  catalogShowId: string | null;
   venue: string;
   city: string;
   theaterId: string | null;
@@ -54,6 +70,7 @@ export interface SeatDto {
   seatNumber: number;
   seatCode: string;
   tier: string;
+  price: number;
   status: SeatStatus;
   lockedBy: string | null;
   lockedUntil: string | null;
@@ -91,6 +108,10 @@ export class EventService {
       title: string;
       description: string | null;
       category: string;
+      show_type: string;
+      language: string;
+      duration_minutes: number;
+      catalog_show_id: string | null;
       venue: string;
       city: string;
       theater_id: string | null;
@@ -103,7 +124,12 @@ export class EventService {
       total_seats: string;
       available_seats: string;
     }>(
-      `SELECT s.id, s.title, s.description, s.category, s.venue, s.city,
+      `SELECT s.id, s.title, s.description, s.category,
+              COALESCE(s.show_type, 'MOVIE') AS show_type,
+              COALESCE(s.language, 'English') AS language,
+              COALESCE(s.duration_minutes, 120) AS duration_minutes,
+              s.catalog_show_id,
+              s.venue, s.city,
               s.theater_id, s.screen_id, s.screen_name,
               s.show_time, s.price::text, s.currency, s.status,
               COUNT(st.id)::text AS total_seats,
@@ -124,6 +150,10 @@ export class EventService {
       title: r.title,
       description: r.description,
       category: r.category,
+      showType: r.show_type,
+      language: r.language,
+      durationMinutes: Number(r.duration_minutes),
+      catalogShowId: r.catalog_show_id,
       venue: r.venue,
       city: r.city,
       theaterId: r.theater_id,
@@ -136,6 +166,263 @@ export class EventService {
       totalSeats: Number(r.total_seats),
       availableSeats: Number(r.available_seats),
     }));
+  }
+
+  async listCatalogShows(status?: string): Promise<CatalogShowDto[]> {
+    const params: unknown[] = [];
+    const where = status ? 'WHERE status = $1' : '';
+    if (status) params.push(status.toUpperCase());
+
+    const res = await this.pool.query<{
+      id: string;
+      title: string;
+      show_type: string;
+      category: string;
+      language: string;
+      duration_minutes: number;
+      description: string | null;
+      status: string;
+      created_at: string;
+    }>(
+      `SELECT id, title, show_type, category, language, duration_minutes, description, status, created_at
+       FROM catalog_shows
+       ${where}
+       ORDER BY created_at DESC`,
+      params
+    );
+
+    return res.rows.map((r) => ({
+      id: r.id,
+      title: r.title,
+      showType: r.show_type,
+      category: r.category,
+      language: r.language,
+      durationMinutes: Number(r.duration_minutes),
+      description: r.description,
+      status: r.status,
+      createdAt: r.created_at,
+    }));
+  }
+
+  async createCatalogShow(input: {
+    title: string;
+    showType?: string;
+    category?: string;
+    language?: string;
+    durationMinutes?: number;
+    description?: string;
+  }): Promise<CatalogShowDto> {
+    const res = await this.pool.query<{
+      id: string;
+      title: string;
+      show_type: string;
+      category: string;
+      language: string;
+      duration_minutes: number;
+      description: string | null;
+      status: string;
+      created_at: string;
+    }>(
+      `INSERT INTO catalog_shows (title, show_type, category, language, duration_minutes, description, status)
+       VALUES ($1, $2, $3, $4, $5, $6, 'AVAILABLE')
+       RETURNING id, title, show_type, category, language, duration_minutes, description, status, created_at`,
+      [
+        input.title.trim(),
+        (input.showType || 'MOVIE').trim().toUpperCase(),
+        (input.category || 'Action').trim(),
+        (input.language || 'English').trim(),
+        input.durationMinutes ?? 120,
+        input.description?.trim() || null,
+      ]
+    );
+    const r = res.rows[0];
+    return {
+      id: r.id,
+      title: r.title,
+      showType: r.show_type,
+      category: r.category,
+      language: r.language,
+      durationMinutes: Number(r.duration_minutes),
+      description: r.description,
+      status: r.status,
+      createdAt: r.created_at,
+    };
+  }
+
+  async updateCatalogStatus(catalogId: string, status: 'AVAILABLE' | 'ARCHIVED'): Promise<CatalogShowDto> {
+    const res = await this.pool.query<{
+      id: string;
+      title: string;
+      show_type: string;
+      category: string;
+      language: string;
+      duration_minutes: number;
+      description: string | null;
+      status: string;
+      created_at: string;
+    }>(
+      `UPDATE catalog_shows SET status = $1 WHERE id = $2
+       RETURNING id, title, show_type, category, language, duration_minutes, description, status, created_at`,
+      [status, catalogId]
+    );
+    if (res.rows.length === 0) {
+      throw new NotFoundError('Catalog show not found');
+    }
+    const r = res.rows[0];
+    return {
+      id: r.id,
+      title: r.title,
+      showType: r.show_type,
+      category: r.category,
+      language: r.language,
+      durationMinutes: Number(r.duration_minutes),
+      description: r.description,
+      status: r.status,
+      createdAt: r.created_at,
+    };
+  }
+
+  async createWeeklySlots(
+    theaterId: string,
+    input: {
+      catalogShowId: string;
+      screenId: string;
+      startDate: string;
+      days?: number;
+      timeSlots: string[];
+      classPrices: Record<string, number>;
+      currency?: string;
+    }
+  ) {
+    const daysCount = Math.min(7, Math.max(1, input.days ?? 7));
+    const uniqueTimes = [...new Set(input.timeSlots)];
+    const prices = Object.values(input.classPrices).filter((p) => Number.isFinite(p) && p > 0);
+    if (prices.length === 0) {
+      throw new ValidationError('At least one positive class price is required');
+    }
+    const basePrice = Math.min(...prices);
+
+    return withTransaction(this.pool, async (client) => {
+      const catalogRes = await client.query<{
+        id: string;
+        title: string;
+        show_type: string;
+        category: string;
+        language: string;
+        duration_minutes: number;
+        description: string | null;
+        status: string;
+      }>('SELECT * FROM catalog_shows WHERE id = $1', [input.catalogShowId]);
+
+      if (catalogRes.rows.length === 0) {
+        throw new NotFoundError('Catalog show not found');
+      }
+      const catalog = catalogRes.rows[0];
+      if (catalog.status !== 'AVAILABLE') {
+        throw new ValidationError('Selected catalog show is not marked AVAILABLE');
+      }
+
+      const scRes = await client.query<{
+        screen_id: string;
+        screen_name: string;
+        theater_id: string;
+        theater_name: string;
+        theater_city: string;
+      }>(
+        `SELECT sc.id AS screen_id, sc.name AS screen_name,
+                t.id AS theater_id, t.name AS theater_name, t.city AS theater_city
+         FROM screens sc
+         JOIN theaters t ON t.id = sc.theater_id
+         WHERE sc.id = $1 AND t.id = $2`,
+        [input.screenId, theaterId]
+      );
+      if (scRes.rows.length === 0) {
+        throw new NotFoundError('Screen not found in this theater');
+      }
+      const info = scRes.rows[0];
+
+      const tmplRes = await client.query<{
+        grid_row: number;
+        grid_col: number;
+        row_label: string;
+        seat_number: number;
+        seat_code: string;
+        tier: string;
+      }>(
+        `SELECT COALESCE(grid_row, 1) AS grid_row, COALESCE(grid_col, seat_number) AS grid_col,
+                row_label, seat_number, seat_code, tier
+         FROM screen_seats
+         WHERE screen_id = $1
+         ORDER BY row_label ASC, grid_col ASC, seat_number ASC`,
+        [input.screenId]
+      );
+      if (tmplRes.rows.length === 0) {
+        throw new ValidationError('Selected screen has no configured seats');
+      }
+
+      const createdSlots: Array<{ id: string; showTime: string }> = [];
+      const [year, month, day] = input.startDate.split('-').map(Number);
+
+      for (let d = 0; d < daysCount; d++) {
+        for (const timeStr of uniqueTimes) {
+          const [hh, mm] = timeStr.split(':').map(Number);
+          const slotDate = new Date(Date.UTC(year, month - 1, day + d, hh, mm, 0));
+          // Adjust IST offset if local YYYY-MM-DD HH:mm; storing exact ISO
+          const showRes = await client.query<{ id: string; show_time: string }>(
+            `INSERT INTO shows (
+               title, description, category, show_type, language, duration_minutes,
+               catalog_show_id, venue, city, theater_id, screen_id, screen_name,
+               show_time, price, currency, status
+             )
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, 'ON_SALE')
+             RETURNING id, show_time`,
+            [
+              catalog.title,
+              catalog.description,
+              catalog.show_type,
+              catalog.show_type,
+              catalog.language,
+              catalog.duration_minutes,
+              catalog.id,
+              info.theater_name,
+              info.theater_city,
+              info.theater_id,
+              info.screen_id,
+              info.screen_name,
+              slotDate.toISOString(),
+              basePrice,
+              input.currency || 'INR',
+            ]
+          );
+          const showId = showRes.rows[0].id;
+
+          await client.query(
+            `INSERT INTO seats (show_id, grid_row, grid_col, row_label, seat_number, seat_code, tier, price)
+             SELECT $1, * FROM UNNEST($2::int[], $3::int[], $4::text[], $5::int[], $6::text[], $7::text[], $8::numeric[])`,
+            [
+              showId,
+              tmplRes.rows.map((ts) => ts.grid_row),
+              tmplRes.rows.map((ts) => ts.grid_col),
+              tmplRes.rows.map((ts) => ts.row_label),
+              tmplRes.rows.map((ts) => ts.seat_number),
+              tmplRes.rows.map((ts) => ts.seat_code),
+              tmplRes.rows.map((ts) => ts.tier),
+              tmplRes.rows.map((ts) => input.classPrices[ts.tier] ?? basePrice),
+            ]
+          );
+
+          createdSlots.push({
+            id: showId,
+            showTime: showRes.rows[0].show_time,
+          });
+        }
+      }
+
+      return {
+        createdCount: createdSlots.length,
+        slots: createdSlots,
+      };
+    });
   }
 
   async listTheaters(): Promise<TheaterDto[]> {
@@ -504,13 +791,14 @@ export class EventService {
       seat_number: number;
       seat_code: string;
       tier: string;
+      price: string | null;
       status: string;
       locked_by: string | null;
       locked_until: string | null;
     }>(
       `SELECT id, show_id, COALESCE(grid_row, 1) AS grid_row, COALESCE(grid_col, seat_number) AS grid_col,
               row_label, seat_number, seat_code, COALESCE(tier, 'REGULAR') AS tier,
-              status, locked_by, locked_until
+              price::text, status, locked_by, locked_until
        FROM seats
        WHERE show_id = $1
        ORDER BY row_label ASC, grid_col ASC, seat_number ASC`,
@@ -533,6 +821,7 @@ export class EventService {
         seatNumber: row.seat_number,
         seatCode: row.seat_code,
         tier: row.tier,
+        price: row.price !== null ? Number(row.price) : show.price,
         status: isExpiredLock ? SeatStatus.AVAILABLE : (row.status as SeatStatus),
         lockedBy: isExpiredLock ? null : row.locked_by,
         lockedUntil: isExpiredLock ? null : row.locked_until,
@@ -735,7 +1024,12 @@ export class EventService {
           throw new ValidationError('Show is not currently on sale');
         }
 
-        const updatedRes = await client.query<{ id: string; seat_code: string; locked_until: string }>(
+        const updatedRes = await client.query<{
+          id: string;
+          seat_code: string;
+          locked_until: string;
+          seat_price: string | null;
+        }>(
           `UPDATE seats
            SET status = 'LOCKED',
                locked_by = $1,
@@ -746,7 +1040,7 @@ export class EventService {
                status = 'AVAILABLE'
                OR (status = 'LOCKED' AND (locked_until < NOW() OR locked_by = $1))
              )
-           RETURNING id, seat_code, locked_until`,
+           RETURNING id, seat_code, locked_until, price::text AS seat_price`,
           [userId, String(ttl), showId, uniqueSeatIds]
         );
 
@@ -754,9 +1048,15 @@ export class EventService {
           throw new ConflictError('One or more selected seats are no longer available');
         }
 
+        const fallbackUnitPrice = Number(showCheck.rows[0].price);
+        const totalAmount = updatedRes.rows.reduce(
+          (sum, r) => sum + (r.seat_price !== null ? Number(r.seat_price) : fallbackUnitPrice),
+          0
+        );
+
         return {
           showTitle: showCheck.rows[0].title,
-          unitPrice: Number(showCheck.rows[0].price),
+          totalAmount,
           currency: showCheck.rows[0].currency,
           seats: updatedRes.rows,
         };
@@ -766,7 +1066,7 @@ export class EventService {
         showId,
         showTitle: lockedSeats.showTitle,
         ttlSeconds: ttl,
-        totalAmount: lockedSeats.unitPrice * lockedSeats.seats.length,
+        totalAmount: lockedSeats.totalAmount,
         currency: lockedSeats.currency,
         seats: lockedSeats.seats.map((s) => ({
           id: s.id,
@@ -809,9 +1109,11 @@ export class EventService {
       locked_until: string | null;
       show_title: string;
       price: string;
+      seat_price: string | null;
       currency: string;
     }>(
       `SELECT st.id, st.seat_code, st.status, st.locked_by, st.locked_until,
+              st.price::text AS seat_price,
               s.title AS show_title, s.price::text, s.currency
        FROM seats st
        JOIN shows s ON s.id = st.show_id
@@ -839,12 +1141,16 @@ export class EventService {
       }
     }
 
-    const unitPrice = Number(res.rows[0].price);
+    const fallbackUnitPrice = Number(res.rows[0].price);
+    const totalAmount = res.rows.reduce(
+      (sum, r) => sum + (r.seat_price !== null ? Number(r.seat_price) : fallbackUnitPrice),
+      0
+    );
     return {
       showId,
       showTitle: res.rows[0].show_title,
       currency: res.rows[0].currency,
-      totalAmount: unitPrice * res.rows.length,
+      totalAmount,
       seatIds: res.rows.map((r) => r.id),
       seatLabels: res.rows.map((r) => r.seat_code),
     };

@@ -26,10 +26,23 @@ interface TheaterItem {
   screens: ScreenItem[];
 }
 
+interface CatalogShowItem {
+  id: string;
+  title: string;
+  showType: string;
+  category: string;
+  language: string;
+  durationMinutes: number;
+  status: string;
+}
+
 interface ShowItem {
   id: string;
   title: string;
   category: string;
+  showType?: string;
+  language?: string;
+  durationMinutes?: number;
   venue: string;
   city: string;
   theaterId?: string | null;
@@ -62,6 +75,7 @@ interface SeatCell {
 
 const THEATER_NAV: NavItem[] = [
   { id: "overview", label: "Screens & Shows" },
+  { id: "schedule", label: "Schedule Show (1 Week)" },
   { id: "builder", label: "Add / Edit Screen" },
 ];
 
@@ -84,11 +98,23 @@ function TheaterDashboardContent() {
   const [activeSection, setActiveSection] = useState("overview");
   const [theater, setTheater] = useState<TheaterItem | null>(null);
   const [theaterShows, setTheaterShows] = useState<ShowItem[]>([]);
+  const [availableCatalog, setAvailableCatalog] = useState<CatalogShowItem[]>([]);
   const [loadingTheater, setLoadingTheater] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [showComingSoon, setShowComingSoon] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  // Weekly Slot Scheduler state
+  const [slotCatalogId, setSlotCatalogId] = useState("");
+  const [slotScreenId, setSlotScreenId] = useState("");
+  const [slotStartDate, setSlotStartDate] = useState(() =>
+    new Date().toISOString().slice(0, 10)
+  );
+  const [slotDays, setSlotDays] = useState(7);
+  const [slotTimes, setSlotTimes] = useState<string[]>(["10:00", "14:00", "18:30"]);
+  const [newTimeInput, setNewTimeInput] = useState("21:30");
+  const [classPrices, setClassPrices] = useState<Record<string, number>>({});
+  const [screenClasses, setScreenClasses] = useState<string[]>([]);
 
   // Builder state (Create or Edit)
   const [editingScreenId, setEditingScreenId] = useState<string | null>(null);
@@ -107,9 +133,10 @@ function TheaterDashboardContent() {
     if (!theaterId) return;
     setLoadingTheater(true);
     try {
-      const [theaterRes, showsRes] = await Promise.all([
+      const [theaterRes, showsRes, catalogRes] = await Promise.all([
         apiRequest<TheaterItem>(`/api/events/theaters/${theaterId}`),
         apiRequest<ShowItem[]>("/api/events"),
+        apiRequest<CatalogShowItem[]>("/api/events/catalog?status=AVAILABLE"),
       ]);
       const loadedTheater = theaterRes.data;
       setTheater(loadedTheater);
@@ -120,6 +147,13 @@ function TheaterDashboardContent() {
             s.venue.toLowerCase() === loadedTheater.name.toLowerCase()
         )
       );
+      setAvailableCatalog(catalogRes.data || []);
+      if (catalogRes.data.length > 0) {
+        setSlotCatalogId((prev) => prev || catalogRes.data[0].id);
+      }
+      if (loadedTheater.screens.length > 0) {
+        setSlotScreenId((prev) => prev || loadedTheater.screens[0].id);
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to load theater details"
@@ -128,6 +162,68 @@ function TheaterDashboardContent() {
       setLoadingTheater(false);
     }
   }, [theaterId]);
+
+  useEffect(() => {
+    if (!theaterId || !slotScreenId || activeSection !== "schedule") return;
+    let cancelled = false;
+    apiRequest<{ screen: ScreenItem; seats: SavedScreenSeat[] }>(
+      `/api/events/theaters/${theaterId}/screens/${slotScreenId}`
+    )
+      .then((res) => {
+        if (cancelled) return;
+        const tiers = Array.from(new Set(res.data.seats.map((s) => s.tier)));
+        setScreenClasses(tiers);
+        setClassPrices((prev) => {
+          const next: Record<string, number> = {};
+          tiers.forEach((tier, idx) => {
+            next[tier] = prev[tier] || 250 + idx * 150;
+          });
+          return next;
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [theaterId, slotScreenId, activeSection]);
+
+  const handleScheduleWeeklySlots = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!theaterId || !slotCatalogId || !slotScreenId || slotTimes.length === 0) {
+      setError("Select a catalog show, screen, and at least one time slot.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const res = await apiRequest<{ createdCount: number }>(
+        `/api/events/theaters/${theaterId}/slots`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            catalogShowId: slotCatalogId,
+            screenId: slotScreenId,
+            startDate: slotStartDate,
+            days: Number(slotDays),
+            timeSlots: slotTimes,
+            classPrices,
+          }),
+        }
+      );
+      setMessage(
+        `Created ${res.data.createdCount} showtime slots for ${slotDays} day(s) with per-class pricing.`
+      );
+      await loadTheaterAndShows();
+      setActiveSection("overview");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to schedule show slots"
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (!authLoading && user && theaterId) {
@@ -539,30 +635,16 @@ function TheaterDashboardContent() {
                   </Button>
                   <Button
                     variant="outline"
-                    onClick={() => setShowComingSoon((prev) => !prev)}
+                    onClick={() => {
+                      setError("");
+                      setMessage("");
+                      setActiveSection("schedule");
+                    }}
                   >
-                    + Add Show{" "}
-                    <span className="ml-1 rounded bg-[#fef3c7] px-1.5 py-0.5 text-[10px] font-semibold text-[#b45309]">
-                      Soon
-                    </span>
+                    + Schedule Show (1 Week)
                   </Button>
                 </div>
               </div>
-
-              {showComingSoon && (
-                <div className="rounded-xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3 text-[13px] text-[#92400e]">
-                  <strong>Caution — Feature Coming Soon:</strong> Scheduling a
-                  show directly from the Theater Dashboard is coming soon. Please
-                  use <strong>Publish Show / Movie</strong> in the main{" "}
-                  <Link
-                    href="/dashboard/admin"
-                    className="font-semibold underline"
-                  >
-                    Admin Portal
-                  </Link>{" "}
-                  for now.
-                </div>
-              )}
 
               {/* Existing Screens */}
               <div>
@@ -659,6 +741,205 @@ function TheaterDashboardContent() {
                 )}
               </div>
             </div>
+          )}
+
+          {/* SCHEDULE 1-WEEK SHOW SLOTS */}
+          {activeSection === "schedule" && (
+            <Card>
+              <div className="flex items-center justify-between gap-3 border-b border-[#e5e7eb] pb-4">
+                <div>
+                  <h2 className="text-[18px] font-bold text-[#111827]">
+                    Schedule Show Slots (1-Week &amp; Per-Class Pricing)
+                  </h2>
+                  <p className="mt-1 text-[13px] text-[#6b7280]">
+                    Pick an available movie/show from the catalog, select a
+                    screen, set prices per seat class, and generate slots for up
+                    to 7 days.
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setActiveSection("overview")}
+                >
+                  Back to Overview
+                </Button>
+              </div>
+
+              {availableCatalog.length === 0 ? (
+                <div className="mt-5 rounded-xl border border-[#fde68a] bg-[#fffbeb] p-4 text-[13px] text-[#92400e]">
+                  No available catalog shows found. Go to{" "}
+                  <Link href="/dashboard/admin" className="font-semibold underline">
+                    Admin Portal → Publish Show / Movie
+                  </Link>{" "}
+                  to publish a show first.
+                </div>
+              ) : theater.screens.length === 0 ? (
+                <div className="mt-5 rounded-xl border border-[#fde68a] bg-[#fffbeb] p-4 text-[13px] text-[#92400e]">
+                  No screens configured in this theater yet. Click{" "}
+                  <strong>+ Add Screen</strong> first.
+                </div>
+              ) : (
+                <form
+                  onSubmit={handleScheduleWeeklySlots}
+                  className="mt-5 space-y-5"
+                >
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div>
+                      <label className="mb-1.5 block text-[13px] font-medium text-[#374151]">
+                        Available Show / Movie
+                      </label>
+                      <select
+                        required
+                        value={slotCatalogId}
+                        onChange={(e) => setSlotCatalogId(e.target.value)}
+                        className="h-10 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
+                      >
+                        {availableCatalog.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.title} ({c.showType} · {c.language} ·{" "}
+                            {c.durationMinutes}m)
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-[13px] font-medium text-[#374151]">
+                        Target Screen
+                      </label>
+                      <select
+                        required
+                        value={slotScreenId}
+                        onChange={(e) => setSlotScreenId(e.target.value)}
+                        className="h-10 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
+                      >
+                        {theater.screens.map((sc) => (
+                          <option key={sc.id} value={sc.id}>
+                            {sc.name} ({sc.screenType} · {sc.totalSeats} seats)
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-[13px] font-medium text-[#374151]">
+                        Start Date
+                      </label>
+                      <input
+                        required
+                        type="date"
+                        value={slotStartDate}
+                        onChange={(e) => setSlotStartDate(e.target.value)}
+                        className="h-10 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-[13px] font-medium text-[#374151]">
+                        Duration (Days, max 7 = 1 Week)
+                      </label>
+                      <input
+                        required
+                        type="number"
+                        min={1}
+                        max={7}
+                        value={slotDays}
+                        onChange={(e) => setSlotDays(Number(e.target.value))}
+                        className="h-10 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Per-Class Pricing */}
+                  <div className="rounded-xl border border-[#e5e7eb] bg-[#f8fafc] p-4">
+                    <p className="text-[13px] font-semibold text-[#111827]">
+                      Class-Wise Ticket Pricing (INR)
+                    </p>
+                    <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      {screenClasses.map((tier) => (
+                        <div key={tier}>
+                          <label className="mb-1 block text-[12px] font-medium text-[#4b5563]">
+                            {tier} Price (INR)
+                          </label>
+                          <input
+                            required
+                            type="number"
+                            min={1}
+                            value={classPrices[tier] ?? 250}
+                            onChange={(e) =>
+                              setClassPrices((prev) => ({
+                                ...prev,
+                                [tier]: Number(e.target.value),
+                              }))
+                            }
+                            className="h-9 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-[13px] text-[#111827]"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Daily Showtime Slots */}
+                  <div className="rounded-xl border border-[#e5e7eb] bg-[#f8fafc] p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-[13px] font-semibold text-[#111827]">
+                        Daily Showtime Slots ({slotTimes.length} per day ×{" "}
+                        {slotDays} days = {slotTimes.length * slotDays} total
+                        slots)
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="time"
+                          value={newTimeInput}
+                          onChange={(e) => setNewTimeInput(e.target.value)}
+                          className="h-8 rounded-lg border border-[#d1d5db] bg-white px-2 text-[12px] text-[#111827]"
+                        />
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            if (newTimeInput && !slotTimes.includes(newTimeInput)) {
+                              setSlotTimes((prev) => [...prev, newTimeInput].sort());
+                            }
+                          }}
+                        >
+                          + Add Slot
+                        </Button>
+                      </div>
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {slotTimes.map((t) => (
+                        <span
+                          key={t}
+                          className="inline-flex items-center gap-2 rounded-lg border border-[#d1d5db] bg-white px-3 py-1 text-[13px] font-medium text-[#111827]"
+                        >
+                          {t}
+                          {slotTimes.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSlotTimes((prev) => prev.filter((x) => x !== t))
+                              }
+                              className="text-[#dc2626] hover:text-[#991b1b] cursor-pointer"
+                            >
+                              ×
+                            </button>
+                          )}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <Button type="submit" variant="primary" disabled={busy}>
+                    {busy
+                      ? "Scheduling Slots..."
+                      : `Create ${slotTimes.length * slotDays} Weekly Show Slots`}
+                  </Button>
+                </form>
+              )}
+            </Card>
           )}
 
           {/* BUILDER VIEW: Add or Edit Screen */}

@@ -25,29 +25,15 @@ interface TheaterItem {
   screens: ScreenItem[];
 }
 
-interface ShowItem {
+interface CatalogShowItem {
   id: string;
   title: string;
+  showType: string;
   category: string;
-  venue: string;
-  city: string;
-  screenName?: string | null;
-  showTime: string;
-  price: number;
-  currency: string;
-  status: string;
-  totalSeats: number;
-  availableSeats: number;
-}
-
-interface BookingItem {
-  id: string;
-  showTitle: string;
-  userEmail: string;
-  seatLabels: string[];
-  totalAmount: number;
-  currency: string;
-  status: string;
+  language: string;
+  durationMinutes: number;
+  description: string | null;
+  status: "AVAILABLE" | "ARCHIVED";
   createdAt: string;
 }
 
@@ -61,17 +47,14 @@ interface PaymentStats {
 const ADMIN_NAV: NavItem[] = [
   { id: "overview", label: "Overview" },
   { id: "theaters", label: "Theaters & Screens" },
-  { id: "create", label: "Publish Show / Movie" },
-  { id: "shows", label: "Manage Inventory" },
-  { id: "bookings", label: "Bookings Audit" },
+  { id: "publish", label: "Publish Show / Movie" },
 ];
 
 export default function AdminPortalPage() {
   const { user, loading: authLoading, logout } = useAuth("ADMIN");
   const [activeSection, setActiveSection] = useState("overview");
   const [theaters, setTheaters] = useState<TheaterItem[]>([]);
-  const [shows, setShows] = useState<ShowItem[]>([]);
-  const [bookings, setBookings] = useState<BookingItem[]>([]);
+  const [catalogShows, setCatalogShows] = useState<CatalogShowItem[]>([]);
   const [paymentStats, setPaymentStats] = useState<PaymentStats | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -83,30 +66,24 @@ export default function AdminPortalPage() {
     address: "",
   });
 
-  const [showForm, setShowForm] = useState({
+  const [catalogForm, setCatalogForm] = useState({
     title: "",
+    showType: "MOVIE",
+    category: "Action",
+    language: "English",
+    durationMinutes: 150,
     description: "",
-    category: "MOVIES",
-    screenId: "",
-    venue: "",
-    city: "Bengaluru",
-    showTime: "",
-    price: 350,
-    rows: 5,
-    seatsPerRow: 8,
   });
 
   const loadAdminData = useCallback(async () => {
     try {
-      const [theatersRes, showsRes, bookingsRes, statsRes] = await Promise.all([
+      const [theatersRes, catalogRes, statsRes] = await Promise.all([
         apiRequest<TheaterItem[]>("/api/events/theaters"),
-        apiRequest<ShowItem[]>("/api/events"),
-        apiRequest<BookingItem[]>("/api/bookings"),
+        apiRequest<CatalogShowItem[]>("/api/events/catalog"),
         apiRequest<PaymentStats>("/api/payments/stats"),
       ]);
       setTheaters(theatersRes.data);
-      setShows(showsRes.data);
-      setBookings(bookingsRes.data);
+      setCatalogShows(catalogRes.data);
       setPaymentStats(statsRes.data);
     } catch (err) {
       setError(
@@ -143,58 +120,62 @@ export default function AdminPortalPage() {
     }
   };
 
-  const handleCreateShow = async (e: React.FormEvent) => {
+  const handlePublishCatalogShow = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError("");
     setMessage("");
     try {
-      await apiRequest("/api/events", {
+      await apiRequest("/api/events/catalog", {
         method: "POST",
         body: JSON.stringify({
-          title: showForm.title,
-          description: showForm.description || undefined,
-          category: showForm.category,
-          screenId: showForm.screenId || undefined,
-          venue: showForm.screenId ? undefined : showForm.venue,
-          city: showForm.screenId ? undefined : showForm.city,
-          price: Number(showForm.price),
-          rows: showForm.screenId ? undefined : Number(showForm.rows),
-          seatsPerRow: showForm.screenId
-            ? undefined
-            : Number(showForm.seatsPerRow),
-          showTime: new Date(showForm.showTime).toISOString(),
+          title: catalogForm.title,
+          showType: catalogForm.showType,
+          category: catalogForm.category,
+          language: catalogForm.language,
+          durationMinutes: Number(catalogForm.durationMinutes),
+          description: catalogForm.description || undefined,
         }),
       });
-      setMessage(`Published "${showForm.title}".`);
-      setShowForm({
-        ...showForm,
+      setMessage(
+        `Published "${catalogForm.title}" and marked AVAILABLE for theaters.`
+      );
+      setCatalogForm({
         title: "",
+        showType: "MOVIE",
+        category: "Action",
+        language: "English",
+        durationMinutes: 150,
         description: "",
-        venue: "",
       });
       await loadAdminData();
-      setActiveSection("shows");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create show");
+      setError(
+        err instanceof Error ? err.message : "Failed to publish show"
+      );
     } finally {
       setBusy(false);
     }
   };
 
-  const handleStatusChange = async (showId: string, status: string) => {
+  const handleToggleCatalogStatus = async (
+    catalogId: string,
+    nextStatus: "AVAILABLE" | "ARCHIVED"
+  ) => {
     setBusy(true);
     setError("");
     setMessage("");
     try {
-      await apiRequest(`/api/events/${showId}/status`, {
+      await apiRequest(`/api/events/catalog/${catalogId}/status`, {
         method: "PATCH",
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status: nextStatus }),
       });
-      setMessage(`Updated show status to ${status}.`);
+      setMessage(`Updated catalog status to ${nextStatus}.`);
       await loadAdminData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update status");
+      setError(
+        err instanceof Error ? err.message : "Failed to update catalog status"
+      );
     } finally {
       setBusy(false);
     }
@@ -211,7 +192,7 @@ export default function AdminPortalPage() {
   return (
     <DashboardShell
       title="Admin Portal"
-      subtitle="Register theaters & screens, publish movies/shows, and audit bookings."
+      subtitle="Register theaters & screens and publish available movies & shows to the catalog."
       roleBadge="ADMIN"
       user={user}
       navItems={ADMIN_NAV}
@@ -233,8 +214,14 @@ export default function AdminPortalPage() {
       {activeSection === "overview" && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard label="Registered Theaters" value={theaters.length} />
-          <StatCard label="Published Shows" value={shows.length} />
-          <StatCard label="Total Bookings" value={bookings.length} />
+          <StatCard
+            label="Available Catalog Shows"
+            value={catalogShows.filter((c) => c.status === "AVAILABLE").length}
+          />
+          <StatCard
+            label="Succeeded Payments"
+            value={paymentStats?.succeededCount ?? 0}
+          />
           <StatCard
             label="Total Revenue"
             value={`INR ${paymentStats?.totalRevenue ?? 0}`}
@@ -244,14 +231,13 @@ export default function AdminPortalPage() {
 
       {activeSection === "theaters" && (
         <div className="space-y-6">
-          {/* Register Theater */}
           <Card>
             <h2 className="text-[18px] font-bold text-[#111827]">
               Register a New Theater / Venue
             </h2>
             <p className="mt-1 text-[13px] text-[#6b7280]">
-              Create a theater, then open its dashboard to add screens, seat
-              classes, and coordinate layouts.
+              Create a theater, then open its dashboard to add screens, design
+              seat layouts, and schedule 1-week show slots.
             </p>
             <form
               onSubmit={handleCreateTheater}
@@ -294,7 +280,6 @@ export default function AdminPortalPage() {
             </form>
           </Card>
 
-          {/* Registered Theaters List */}
           <div className="space-y-3">
             {theaters.map((t) => (
               <Card key={t.id} className="p-5">
@@ -335,216 +320,194 @@ export default function AdminPortalPage() {
         </div>
       )}
 
-      {activeSection === "create" && (
-        <Card>
-          <h2 className="text-[18px] font-bold text-[#111827]">
-            Publish Movie or Live Show
-          </h2>
-          <form
-            onSubmit={handleCreateShow}
-            className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2"
-          >
-            <input
-              required
-              type="text"
-              placeholder="Title (e.g. Interstellar IMAX)"
-              value={showForm.title}
-              onChange={(e) =>
-                setShowForm({ ...showForm, title: e.target.value })
-              }
-              className="h-10 rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827] placeholder-[#9ca3af]"
-            />
-
-            <select
-              value={showForm.category}
-              onChange={(e) =>
-                setShowForm({ ...showForm, category: e.target.value })
-              }
-              className="h-10 rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
+      {activeSection === "publish" && (
+        <div className="space-y-6">
+          <Card>
+            <h2 className="text-[18px] font-bold text-[#111827]">
+              Publish Movie / Show to Catalog
+            </h2>
+            <p className="mt-1 text-[13px] text-[#6b7280]">
+              Add a movie or live show to make it available for theaters. Class
+              pricing and 1-week showtime slots are configured per theater
+              screen.
+            </p>
+            <form
+              onSubmit={handlePublishCatalogShow}
+              className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2"
             >
-              <option value="MOVIES">Movie</option>
-              <option value="CONCERT">Concert</option>
-              <option value="COMEDY">Comedy</option>
-              <option value="THEATER">Theater</option>
-              <option value="TECH">Tech Summit</option>
-            </select>
-
-            <select
-              value={showForm.screenId}
-              onChange={(e) =>
-                setShowForm({ ...showForm, screenId: e.target.value })
-              }
-              className="h-10 rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827] md:col-span-2"
-            >
-              <option value="">
-                Custom Venue (manual rows &amp; seats below)
-              </option>
-              {theaters.flatMap((t) =>
-                t.screens.map((sc) => (
-                  <option key={sc.id} value={sc.id}>
-                    {t.name} ({t.city}) — {sc.name} ({sc.totalSeats} seats)
-                  </option>
-                ))
-              )}
-            </select>
-
-            {!showForm.screenId && (
-              <>
+              <div>
+                <label className="mb-1.5 block text-[13px] font-medium text-[#374151]">
+                  Title
+                </label>
                 <input
                   required
                   type="text"
-                  placeholder="Custom Venue Name"
-                  value={showForm.venue}
+                  placeholder="e.g. Interstellar IMAX"
+                  value={catalogForm.title}
                   onChange={(e) =>
-                    setShowForm({ ...showForm, venue: e.target.value })
+                    setCatalogForm({ ...catalogForm, title: e.target.value })
                   }
-                  className="h-10 rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827] placeholder-[#9ca3af]"
+                  className="h-10 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
                 />
-                <input
-                  required
-                  type="text"
-                  placeholder="City"
-                  value={showForm.city}
-                  onChange={(e) =>
-                    setShowForm({ ...showForm, city: e.target.value })
-                  }
-                  className="h-10 rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827] placeholder-[#9ca3af]"
-                />
-              </>
-            )}
+              </div>
 
-            <input
-              required
-              type="datetime-local"
-              value={showForm.showTime}
-              onChange={(e) =>
-                setShowForm({ ...showForm, showTime: e.target.value })
-              }
-              className="h-10 rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
-            />
-
-            <input
-              required
-              type="number"
-              min={1}
-              placeholder="Ticket Price (INR)"
-              value={showForm.price}
-              onChange={(e) =>
-                setShowForm({ ...showForm, price: Number(e.target.value) })
-              }
-              className="h-10 rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
-            />
-
-            {!showForm.screenId && (
-              <>
-                <input
-                  required
-                  type="number"
-                  min={1}
-                  max={12}
-                  placeholder="Rows (1-12)"
-                  value={showForm.rows}
-                  onChange={(e) =>
-                    setShowForm({ ...showForm, rows: Number(e.target.value) })
-                  }
-                  className="h-10 rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
-                />
-
-                <input
-                  required
-                  type="number"
-                  min={2}
-                  max={20}
-                  placeholder="Seats per Row (2-20)"
-                  value={showForm.seatsPerRow}
-                  onChange={(e) =>
-                    setShowForm({
-                      ...showForm,
-                      seatsPerRow: Number(e.target.value),
-                    })
-                  }
-                  className="h-10 rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
-                />
-              </>
-            )}
-
-            <div className="md:col-span-2">
-              <Button type="submit" disabled={busy}>
-                {busy ? "Publishing..." : "Publish Show & Generate Seats"}
-              </Button>
-            </div>
-          </form>
-        </Card>
-      )}
-
-      {activeSection === "shows" && (
-        <div className="space-y-3">
-          {shows.map((s) => (
-            <Card key={s.id} className="p-4">
-              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-[16px] font-semibold text-[#111827]">
-                      {s.title}
-                    </h3>
-                    <Badge tone="rose">{s.category}</Badge>
-                    <Badge tone={s.status === "ON_SALE" ? "green" : "amber"}>
-                      {s.status}
-                    </Badge>
-                  </div>
-                  <p className="mt-1 text-[13px] text-[#4b5563]">
-                    {s.venue}
-                    {s.screenName ? ` · ${s.screenName}` : ""}, {s.city} ·{" "}
-                    {s.availableSeats}/{s.totalSeats} seats available ·{" "}
-                    {s.currency} {s.price}
-                  </p>
-                </div>
-
+              <div>
+                <label className="mb-1.5 block text-[13px] font-medium text-[#374151]">
+                  Show Type
+                </label>
                 <select
-                  value={s.status}
-                  disabled={busy}
-                  onChange={(e) => void handleStatusChange(s.id, e.target.value)}
-                  className="h-9 rounded-lg border border-[#d1d5db] bg-white px-3 text-[13px] font-medium text-[#111827]"
+                  value={catalogForm.showType}
+                  onChange={(e) =>
+                    setCatalogForm({ ...catalogForm, showType: e.target.value })
+                  }
+                  className="h-10 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
                 >
-                  <option value="UPCOMING">UPCOMING</option>
-                  <option value="ON_SALE">ON_SALE</option>
-                  <option value="CANCELLED">CANCELLED</option>
-                  <option value="COMPLETED">COMPLETED</option>
+                  <option value="MOVIE">Movie</option>
+                  <option value="CONCERT">Concert</option>
+                  <option value="COMEDY">Comedy</option>
+                  <option value="THEATER">Theater / Play</option>
+                  <option value="TECH">Tech Summit</option>
                 </select>
               </div>
-            </Card>
-          ))}
-        </div>
-      )}
 
-      {activeSection === "bookings" && (
-        <div className="space-y-3">
-          {bookings.map((b) => (
-            <Card key={b.id} className="p-4">
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-[14px] font-semibold text-[#111827]">
-                    {b.showTitle} · {b.userEmail}
-                  </p>
-                  <p className="text-[12px] text-[#6b7280]">
-                    Seats: {b.seatLabels.join(", ")} · {b.currency}{" "}
-                    {b.totalAmount}
-                  </p>
-                </div>
-                <Badge
-                  tone={
-                    b.status === "CONFIRMED"
-                      ? "green"
-                      : b.status === "CANCELLED"
-                      ? "red"
-                      : "amber"
+              <div>
+                <label className="mb-1.5 block text-[13px] font-medium text-[#374151]">
+                  Category / Genre
+                </label>
+                <input
+                  required
+                  type="text"
+                  placeholder="e.g. Sci-Fi, Action, Drama"
+                  value={catalogForm.category}
+                  onChange={(e) =>
+                    setCatalogForm({ ...catalogForm, category: e.target.value })
                   }
-                >
-                  {b.status}
-                </Badge>
+                  className="h-10 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
+                />
               </div>
-            </Card>
-          ))}
+
+              <div>
+                <label className="mb-1.5 block text-[13px] font-medium text-[#374151]">
+                  Language
+                </label>
+                <input
+                  required
+                  type="text"
+                  placeholder="e.g. English, Hindi, Kannada"
+                  value={catalogForm.language}
+                  onChange={(e) =>
+                    setCatalogForm({ ...catalogForm, language: e.target.value })
+                  }
+                  className="h-10 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-[13px] font-medium text-[#374151]">
+                  Duration (Minutes)
+                </label>
+                <input
+                  required
+                  type="number"
+                  min={10}
+                  max={600}
+                  value={catalogForm.durationMinutes}
+                  onChange={(e) =>
+                    setCatalogForm({
+                      ...catalogForm,
+                      durationMinutes: Number(e.target.value),
+                    })
+                  }
+                  className="h-10 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-[13px] font-medium text-[#374151]">
+                  Description (Optional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Short synopsis or highlights"
+                  value={catalogForm.description}
+                  onChange={(e) =>
+                    setCatalogForm({
+                      ...catalogForm,
+                      description: e.target.value,
+                    })
+                  }
+                  className="h-10 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <Button type="submit" disabled={busy}>
+                  {busy ? "Publishing..." : "Publish & Make Available"}
+                </Button>
+              </div>
+            </form>
+          </Card>
+
+          {/* Catalog List */}
+          <div>
+            <h3 className="mb-3 text-[16px] font-bold text-[#111827]">
+              Catalog Shows ({catalogShows.length})
+            </h3>
+            {catalogShows.length === 0 ? (
+              <Card>
+                <p className="text-[14px] text-[#6b7280]">
+                  No catalog shows published yet. Add one above so theaters can
+                  schedule weekly slots.
+                </p>
+              </Card>
+            ) : (
+              <div className="space-y-3">
+                {catalogShows.map((item) => (
+                  <Card key={item.id} className="p-4">
+                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h4 className="text-[16px] font-semibold text-[#111827]">
+                            {item.title}
+                          </h4>
+                          <Badge tone="rose">{item.showType}</Badge>
+                          <Badge tone="neutral">{item.category}</Badge>
+                          <Badge
+                            tone={
+                              item.status === "AVAILABLE" ? "green" : "amber"
+                            }
+                          >
+                            {item.status}
+                          </Badge>
+                        </div>
+                        <p className="mt-1 text-[13px] text-[#6b7280]">
+                          {item.language} · {item.durationMinutes} mins
+                          {item.description ? ` · ${item.description}` : ""}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() =>
+                          void handleToggleCatalogStatus(
+                            item.id,
+                            item.status === "AVAILABLE"
+                              ? "ARCHIVED"
+                              : "AVAILABLE"
+                          )
+                        }
+                      >
+                        {item.status === "AVAILABLE"
+                          ? "Archive"
+                          : "Make Available"}
+                      </Button>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
     </DashboardShell>

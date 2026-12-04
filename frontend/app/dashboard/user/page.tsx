@@ -31,6 +31,7 @@ interface SeatItem {
   seatNumber: number;
   seatCode: string;
   tier?: string;
+  price?: number;
   status: "AVAILABLE" | "LOCKED" | "BOOKED";
   lockedBy: string | null;
   lockedUntil: string | null;
@@ -425,7 +426,8 @@ export default function UserPortalPage() {
                           </span>
                           {rowTier && (
                             <span className="truncate rounded bg-[#f3f4f6] px-1.5 py-0.5 text-[10px] font-medium text-[#4b5563]">
-                              {rowTier}
+                              {rowTier} · {selectedShow.currency}{" "}
+                              {rowSeats[0]?.price ?? selectedShow.price}
                             </span>
                           )}
                         </div>
@@ -509,9 +511,13 @@ export default function UserPortalPage() {
                       Total:{" "}
                       <strong className="text-[#111827]">
                         {selectedShow.currency}{" "}
-                        {(selectedSeatIds.length * selectedShow.price).toFixed(
-                          2
-                        )}
+                        {seats
+                          .filter((s) => selectedSeatIds.includes(s.id))
+                          .reduce(
+                            (sum, s) => sum + (s.price ?? selectedShow.price),
+                            0
+                          )
+                          .toFixed(2)}
                       </strong>
                     </span>
                     <select

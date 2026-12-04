@@ -48,6 +48,29 @@ const createScreenSchema = z.object({
     .optional(),
 });
 
+const createCatalogSchema = z.object({
+  title: z.string().min(2).max(255),
+  showType: z.string().min(2).max(64).optional(),
+  category: z.string().min(2).max(64).optional(),
+  language: z.string().min(2).max(64).optional(),
+  durationMinutes: z.number().int().min(10).max(600).optional(),
+  description: z.string().max(1000).optional(),
+});
+
+const catalogStatusSchema = z.object({
+  status: z.enum(['AVAILABLE', 'ARCHIVED']),
+});
+
+const createWeeklySlotsSchema = z.object({
+  catalogShowId: z.string().uuid(),
+  screenId: z.string().uuid(),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  days: z.number().int().min(1).max(7).optional(),
+  timeSlots: z.array(z.string().regex(/^\d{2}:\d{2}$/)).min(1).max(8),
+  classPrices: z.record(z.string(), z.number().positive()),
+  currency: z.string().max(10).optional(),
+});
+
 const statusSchema = z.object({
   status: z.enum([
     ShowStatus.UPCOMING,
@@ -85,6 +108,51 @@ export function createEventRouter(eventService: EventService): Router {
         req.query.category as string | undefined
       );
       res.json({ success: true, data: shows });
+    })
+  );
+
+  router.get(
+    '/catalog',
+    asyncHandler(async (req, res) => {
+      const status = req.query.status as string | undefined;
+      const items = await eventService.listCatalogShows(status);
+      res.json({ success: true, data: items });
+    })
+  );
+
+  router.post(
+    '/catalog',
+    requireRoles(UserRole.ADMIN),
+    validateBody(createCatalogSchema),
+    asyncHandler(async (req, res) => {
+      const item = await eventService.createCatalogShow(req.body);
+      res.status(201).json({ success: true, data: item });
+    })
+  );
+
+  router.patch(
+    '/catalog/:catalogId/status',
+    requireRoles(UserRole.ADMIN),
+    validateBody(catalogStatusSchema),
+    asyncHandler(async (req, res) => {
+      const item = await eventService.updateCatalogStatus(
+        String(req.params.catalogId),
+        req.body.status
+      );
+      res.json({ success: true, data: item });
+    })
+  );
+
+  router.post(
+    '/theaters/:theaterId/slots',
+    requireRoles(UserRole.ADMIN),
+    validateBody(createWeeklySlotsSchema),
+    asyncHandler(async (req, res) => {
+      const result = await eventService.createWeeklySlots(
+        String(req.params.theaterId),
+        req.body
+      );
+      res.status(201).json({ success: true, data: result });
     })
   );
 
