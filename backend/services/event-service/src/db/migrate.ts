@@ -109,6 +109,7 @@ CREATE TABLE IF NOT EXISTS processed_events (
 );
 
 CREATE INDEX IF NOT EXISTS idx_shows_time ON shows(show_time);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_shows_screen_time ON shows(screen_id, show_time) WHERE screen_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_seats_show ON seats(show_id, status);
 `;
 

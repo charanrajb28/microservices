@@ -360,63 +360,105 @@ export class EventService {
         throw new ValidationError('Selected screen has no configured seats');
       }
 
-      const createdSlots: Array<{ id: string; showTime: string }> = [];
       const [year, month, day] = input.startDate.split('-').map(Number);
-
+      const slotTimestamps: string[] = [];
       for (let d = 0; d < daysCount; d++) {
         for (const timeStr of uniqueTimes) {
           const [hh, mm] = timeStr.split(':').map(Number);
           const slotDate = new Date(Date.UTC(year, month - 1, day + d, hh, mm, 0));
-          // Adjust IST offset if local YYYY-MM-DD HH:mm; storing exact ISO
-          const showRes = await client.query<{ id: string; show_time: string }>(
-            `INSERT INTO shows (
-               title, description, category, show_type, language, duration_minutes,
-               catalog_show_id, venue, city, theater_id, screen_id, screen_name,
-               show_time, price, currency, status
-             )
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, 'ON_SALE')
-             RETURNING id, show_time`,
-            [
-              catalog.title,
-              catalog.description,
-              catalog.show_type,
-              catalog.show_type,
-              catalog.language,
-              catalog.duration_minutes,
-              catalog.id,
-              info.theater_name,
-              info.theater_city,
-              info.theater_id,
-              info.screen_id,
-              info.screen_name,
-              slotDate.toISOString(),
-              basePrice,
-              input.currency || 'INR',
-            ]
-          );
-          const showId = showRes.rows[0].id;
-
-          await client.query(
-            `INSERT INTO seats (show_id, grid_row, grid_col, row_label, seat_number, seat_code, tier, price)
-             SELECT $1, * FROM UNNEST($2::int[], $3::int[], $4::text[], $5::int[], $6::text[], $7::text[], $8::numeric[])`,
-            [
-              showId,
-              tmplRes.rows.map((ts) => ts.grid_row),
-              tmplRes.rows.map((ts) => ts.grid_col),
-              tmplRes.rows.map((ts) => ts.row_label),
-              tmplRes.rows.map((ts) => ts.seat_number),
-              tmplRes.rows.map((ts) => ts.seat_code),
-              tmplRes.rows.map((ts) => ts.tier),
-              tmplRes.rows.map((ts) => input.classPrices[ts.tier] ?? basePrice),
-            ]
-          );
-
-          createdSlots.push({
-            id: showId,
-            showTime: showRes.rows[0].show_time,
-          });
+          slotTimestamps.push(slotDate.toISOString());
         }
       }
+
+      // Prevent duplicate/conflicting slots on the same screen at the same date & time
+      const dupRes = await client.query<{ title: string; show_time: string }>(
+        `SELECT title, show_time
+         FROM shows
+         WHERE screen_id = $1 AND show_time = ANY($2::timestamptz[])
+         LIMIT 1`,
+        [info.screen_id, slotTimestamps]
+      );
+      if (dupRes.rows.length > 0) {
+        throw new ConflictError(
+          `Screen "${info.screen_name}" already has "${dupRes.rows[0].title}" scheduled at ${new Date(
+            dupRes.rows[0].show_time
+          ).toLocaleString()}`
+        );
+      }
+
+      // 1. Batch-insert all show slots in a single query
+      const insertedShowsRes = await client.query<{ id: string; show_time: string }>(
+        `INSERT INTO shows (
+           title, description, category, show_type, language, duration_minutes,
+           catalog_show_id, venue, city, theater_id, screen_id, screen_name,
+           show_time, price, currency, status
+         )
+         SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, t, $13, $14, 'ON_SALE'
+         FROM UNNEST($15::timestamptz[]) AS t
+         RETURNING id, show_time`,
+        [
+          catalog.title,
+          catalog.description,
+          catalog.show_type,
+          catalog.show_type,
+          catalog.language,
+          catalog.duration_minutes,
+          catalog.id,
+          info.theater_name,
+          info.theater_city,
+          info.theater_id,
+          info.screen_id,
+          info.screen_name,
+          basePrice,
+          input.currency || 'INR',
+          slotTimestamps,
+        ]
+      );
+
+      // 2. Batch-insert all seats for all created slots in a single query
+      const seatShowIds: string[] = [];
+      const seatGridRows: number[] = [];
+      const seatGridCols: number[] = [];
+      const seatRowLabels: string[] = [];
+      const seatNumbers: number[] = [];
+      const seatCodes: string[] = [];
+      const seatTiers: string[] = [];
+      const seatPrices: number[] = [];
+
+      for (const showRow of insertedShowsRes.rows) {
+        for (const ts of tmplRes.rows) {
+          seatShowIds.push(showRow.id);
+          seatGridRows.push(ts.grid_row);
+          seatGridCols.push(ts.grid_col);
+          seatRowLabels.push(ts.row_label);
+          seatNumbers.push(ts.seat_number);
+          seatCodes.push(ts.seat_code);
+          seatTiers.push(ts.tier);
+          seatPrices.push(input.classPrices[ts.tier] ?? basePrice);
+        }
+      }
+
+      if (seatShowIds.length > 0) {
+        await client.query(
+          `INSERT INTO seats (show_id, grid_row, grid_col, row_label, seat_number, seat_code, tier, price)
+           SELECT * FROM UNNEST($1::uuid[], $2::int[], $3::int[], $4::text[], $5::int[], $6::text[], $7::text[], $8::numeric[])`,
+          [
+            seatShowIds,
+            seatGridRows,
+            seatGridCols,
+            seatRowLabels,
+            seatNumbers,
+            seatCodes,
+            seatTiers,
+            seatPrices,
+          ]
+        );
+      }
+
+      const createdSlots = insertedShowsRes.rows.map((r) => ({
+        id: r.id,
+        showTime: r.show_time,
+      }));
 
       return {
         createdCount: createdSlots.length,
