@@ -319,46 +319,58 @@ function TheaterDashboardContent() {
     );
   };
 
-  const handleAddRow = () => {
-    if (grid.length >= 12) return;
-    const nextRowIndex = grid.length;
-    const rowLabel = String.fromCharCode(65 + nextRowIndex);
-    const colCount = grid[0]?.length || Math.min(20, Math.max(2, Number(seatsPerRow)));
-    const newRow: SeatCell[] = [];
-    for (let c = 1; c <= colCount; c++) {
-      newRow.push({
-        gridRow: nextRowIndex + 1,
-        gridCol: c,
-        rowLabel,
-        selected: true,
-        className: activeClass || "Silver",
-      });
-    }
-    setGrid((prev) => [...prev, newRow]);
-    setRows(nextRowIndex + 1);
+  const handleResizeRows = (nextValue: number) => {
+    const safeRows = Math.min(12, Math.max(1, Number.isNaN(nextValue) ? 1 : nextValue));
+    setRows(safeRows);
+    setGrid((prev) => {
+      if (safeRows === prev.length) return prev;
+      if (safeRows < prev.length) {
+        return prev.slice(0, safeRows);
+      }
+      const colCount = prev[0]?.length || Math.min(20, Math.max(2, Number(seatsPerRow)));
+      const next = [...prev];
+      for (let r = prev.length; r < safeRows; r++) {
+        const rowLabel = String.fromCharCode(65 + r);
+        const newRow: SeatCell[] = [];
+        for (let c = 1; c <= colCount; c++) {
+          newRow.push({
+            gridRow: r + 1,
+            gridCol: c,
+            rowLabel,
+            selected: true,
+            className: activeClass || "Silver",
+          });
+        }
+        next.push(newRow);
+      }
+      return next;
+    });
   };
 
-  const handleAddColumn = () => {
-    const currentCols = grid[0]?.length || Number(seatsPerRow);
-    if (currentCols >= 20) return;
-    const nextCol = currentCols + 1;
+  const handleResizeCols = (nextValue: number) => {
+    const safeCols = Math.min(20, Math.max(2, Number.isNaN(nextValue) ? 2 : nextValue));
+    setSeatsPerRow(safeCols);
     setGrid((prev) =>
       prev.map((row, rIdx) => {
+        if (safeCols === row.length) return row;
+        if (safeCols < row.length) {
+          return row.slice(0, safeCols);
+        }
         const rowLabel = row[0]?.rowLabel || String.fromCharCode(65 + rIdx);
         const rowClass = row.find((c) => c.selected)?.className || activeClass || "Silver";
-        return [
-          ...row,
-          {
+        const extended = [...row];
+        for (let c = row.length + 1; c <= safeCols; c++) {
+          extended.push({
             gridRow: rIdx + 1,
-            gridCol: nextCol,
+            gridCol: c,
             rowLabel,
             selected: true,
             className: rowClass,
-          },
-        ];
+          });
+        }
+        return extended;
       })
     );
-    setSeatsPerRow(nextCol);
   };
 
   const selectedSeats = grid.flatMap((row, rIdx) => {
@@ -853,23 +865,29 @@ function TheaterDashboardContent() {
 
                   {/* Quick Grid Helpers */}
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={grid.length >= 12}
-                        onClick={handleAddRow}
-                      >
-                        + Add Row
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={(grid[0]?.length || seatsPerRow) >= 20}
-                        onClick={handleAddColumn}
-                      >
-                        + Add Column
-                      </Button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="flex items-center gap-1.5 rounded-lg border border-[#d1d5db] bg-white px-2.5 py-1 text-[12px] font-medium text-[#374151]">
+                        <span>Rows</span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={12}
+                          value={rows}
+                          onChange={(e) => handleResizeRows(Number(e.target.value))}
+                          className="w-12 bg-transparent text-center font-semibold text-[#111827] focus:outline-none"
+                        />
+                      </label>
+                      <label className="flex items-center gap-1.5 rounded-lg border border-[#d1d5db] bg-white px-2.5 py-1 text-[12px] font-medium text-[#374151]">
+                        <span>Columns</span>
+                        <input
+                          type="number"
+                          min={2}
+                          max={20}
+                          value={seatsPerRow}
+                          onChange={(e) => handleResizeCols(Number(e.target.value))}
+                          className="w-12 bg-transparent text-center font-semibold text-[#111827] focus:outline-none"
+                        />
+                      </label>
                       <Button
                         size="sm"
                         variant="outline"
