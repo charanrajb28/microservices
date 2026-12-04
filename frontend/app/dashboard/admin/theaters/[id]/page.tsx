@@ -1,12 +1,16 @@
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { DashboardShell, NavItem } from "@/components/DashboardShell";
 import { Badge, Button, Card } from "@/components/ui";
+import {
+  toLocalDateKey,
+  WeekCalendarStrip,
+} from "@/components/WeekCalendarStrip";
 
 interface ScreenItem {
   id: string;
@@ -73,12 +77,6 @@ interface SeatCell {
   className: string;
 }
 
-const THEATER_NAV: NavItem[] = [
-  { id: "overview", label: "Screens & Shows" },
-  { id: "schedule", label: "Schedule Show (1 Week)" },
-  { id: "builder", label: "Add / Edit Screen" },
-];
-
 const DEFAULT_CLASSES = ["Silver", "Gold", "Recliner"];
 
 const CLASS_STYLES = [
@@ -103,13 +101,20 @@ function TheaterDashboardContent() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [selectedDate, setSelectedDate] = useState<string>("");
+
+  useEffect(() => {
+    setSelectedDate(toLocalDateKey(new Date()));
+  }, []);
 
   // Weekly Slot Scheduler state
   const [slotCatalogId, setSlotCatalogId] = useState("");
   const [slotScreenId, setSlotScreenId] = useState("");
-  const [slotStartDate, setSlotStartDate] = useState(() =>
-    new Date().toISOString().slice(0, 10)
-  );
+  const [slotStartDate, setSlotStartDate] = useState("");
+
+  useEffect(() => {
+    setSlotStartDate(new Date().toISOString().slice(0, 10));
+  }, []);
   const [slotDays, setSlotDays] = useState(7);
   const [slotTimes, setSlotTimes] = useState<string[]>(["10:00", "14:00", "18:30"]);
   const [newTimeInput, setNewTimeInput] = useState("21:30");
@@ -186,6 +191,42 @@ function TheaterDashboardContent() {
       cancelled = true;
     };
   }, [theaterId, slotScreenId, activeSection]);
+
+  const handleDeleteSlot = async (slotId: string) => {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await apiRequest(`/api/events/${slotId}`, { method: "DELETE" });
+      setMessage("Deleted showtime slot.");
+      await loadTheaterAndShows();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to delete showtime slot"
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeleteShowGroup = async (slots: ShowItem[]) => {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await Promise.all(
+        slots.map((s) => apiRequest(`/api/events/${s.id}`, { method: "DELETE" }))
+      );
+      setMessage(`Deleted ${slots.length} showtime slot(s).`);
+      await loadTheaterAndShows();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to delete show slots"
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleScheduleWeeklySlots = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -542,6 +583,22 @@ function TheaterDashboardContent() {
     }
   };
 
+  const theaterNav = useMemo<NavItem[]>(
+    () => [
+      { id: "admin-overview", label: "Admin Overview", href: "/dashboard/admin" },
+      {
+        id: "theater-current",
+        label: theater ? theater.name : "Theater",
+        children: [
+          { id: "overview", label: "Screens & Shows" },
+          { id: "schedule", label: "Schedule Show (1 Week)" },
+          { id: "builder", label: "Add / Edit Screen" },
+        ],
+      },
+    ],
+    [theater]
+  );
+
   if (authLoading || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#f5f5f7] text-[#6b7280]">
@@ -561,7 +618,7 @@ function TheaterDashboardContent() {
       }
       roleBadge="ADMIN"
       user={user}
-      navItems={THEATER_NAV}
+      navItems={theaterNav}
       activeSection={activeSection}
       onSelectSection={(id) => {
         if (id === "builder" && activeSection !== "builder") {
@@ -692,53 +749,124 @@ function TheaterDashboardContent() {
                 )}
               </div>
 
-              {/* Current Shows in This Theater */}
-              <div>
-                <h3 className="mb-3 text-[16px] font-bold text-[#111827]">
-                  Current Shows in {theater.name} ({theaterShows.length})
-                </h3>
-                {theaterShows.length === 0 ? (
-                  <Card>
-                    <p className="text-[14px] text-[#6b7280]">
-                      No shows currently scheduled in this theater.
-                    </p>
-                  </Card>
-                ) : (
-                  <div className="space-y-3">
-                    {theaterShows.map((show) => (
-                      <Card key={show.id} className="p-4">
-                        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                          <div>
-                            <div className="flex flex-wrap items-center gap-2">
-                              <h4 className="text-[15px] font-semibold text-[#111827]">
-                                {show.title}
-                              </h4>
-                              <Badge tone="rose">{show.category}</Badge>
-                              {show.screenName && (
-                                <Badge tone="blue">{show.screenName}</Badge>
-                              )}
-                              <Badge
-                                tone={
-                                  show.status === "ON_SALE" ? "green" : "amber"
-                                }
-                              >
-                                {show.status}
-                              </Badge>
-                            </div>
-                            <p className="mt-1 text-[13px] text-[#6b7280]">
-                              {new Date(show.showTime).toLocaleString()} ·{" "}
-                              {show.availableSeats}/{show.totalSeats} seats left
-                              ·{" "}
-                              <strong className="text-[#111827]">
-                                {show.currency} {show.price}
-                              </strong>
-                            </p>
-                          </div>
-                        </div>
+              {/* Current Shows in This Theater — 1-Week BookMyShow Calendar */}
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-[16px] font-bold text-[#111827]">
+                    Showtimes Calendar — {theater.name}
+                  </h3>
+                  <span className="text-[12px] text-[#6b7280]">
+                    {theaterShows.length} total scheduled slots
+                  </span>
+                </div>
+
+                <WeekCalendarStrip
+                  selectedDate={selectedDate}
+                  onSelectDate={setSelectedDate}
+                  showCountsByDate={theaterShows.reduce<Record<string, number>>(
+                    (acc, s) => {
+                      const k = toLocalDateKey(s.showTime);
+                      acc[k] = (acc[k] || 0) + 1;
+                      return acc;
+                    },
+                    {}
+                  )}
+                />
+
+                {(() => {
+                  const dayShows = theaterShows.filter(
+                    (s) => toLocalDateKey(s.showTime) === selectedDate
+                  );
+
+                  if (dayShows.length === 0) {
+                    return (
+                      <Card>
+                        <p className="text-[14px] text-[#6b7280]">
+                          No showtimes scheduled for this date. Click{" "}
+                          <strong>+ Schedule Show (1 Week)</strong> above to add
+                          slots.
+                        </p>
                       </Card>
-                    ))}
-                  </div>
-                )}
+                    );
+                  }
+
+                  const grouped = dayShows.reduce<Record<string, ShowItem[]>>(
+                    (acc, s) => {
+                      acc[s.title] = acc[s.title] || [];
+                      acc[s.title].push(s);
+                      return acc;
+                    },
+                    {}
+                  );
+
+                  return (
+                    <div className="space-y-3">
+                      {Object.entries(grouped).map(([title, slots]) => {
+                        const first = slots[0];
+                        return (
+                          <Card key={title} className="relative p-5">
+                            <button
+                              type="button"
+                              disabled={busy}
+                              title={`Delete all "${title}" slots on this date`}
+                              onClick={() => void handleDeleteShowGroup(slots)}
+                              className="absolute top-3 right-3 flex h-7 w-7 items-center justify-center rounded-full border border-[#e5e7eb] bg-white text-[14px] font-bold text-[#6b7280] hover:border-[#fecaca] hover:bg-[#fef2f2] hover:text-[#dc2626] cursor-pointer"
+                            >
+                              ×
+                            </button>
+
+                            <div className="flex flex-wrap items-center gap-2 pr-8">
+                              <h4 className="text-[16px] font-bold text-[#111827]">
+                                {title}
+                              </h4>
+                              <Badge tone="rose">
+                                {first.showType || first.category}
+                              </Badge>
+                              {first.language && (
+                                <Badge tone="neutral">{first.language}</Badge>
+                              )}
+                              {first.durationMinutes && (
+                                <span className="text-[12px] text-[#6b7280]">
+                                  {first.durationMinutes} mins
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="mt-3 flex flex-wrap gap-2">
+                              {slots.map((slot) => (
+                                <div
+                                  key={slot.id}
+                                  className="relative rounded-lg border border-[#10b981] bg-[#ecfdf5] px-3 py-2 pr-7 text-left"
+                                >
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    title="Delete this showtime slot"
+                                    onClick={() => void handleDeleteSlot(slot.id)}
+                                    className="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full text-[12px] font-bold text-[#047857] hover:bg-[#fee2e2] hover:text-[#dc2626] cursor-pointer"
+                                  >
+                                    ×
+                                  </button>
+                                  <p className="text-[13px] font-bold text-[#065f46]">
+                                    {new Date(slot.showTime).toLocaleTimeString(
+                                      [],
+                                      { hour: "2-digit", minute: "2-digit" }
+                                    )}
+                                  </p>
+                                  <p className="text-[11px] text-[#047857]">
+                                    {slot.screenName || "Main Screen"} ·{" "}
+                                    {slot.availableSeats}/{slot.totalSeats}{" "}
+                                    seats
+                                  </p>
+                                </div>
+                              ))}
+                            </div>
+                          </Card>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           )}

@@ -5,6 +5,10 @@ import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { DashboardShell, NavItem } from "@/components/DashboardShell";
 import { Badge, Button, Card, StatCard } from "@/components/ui";
+import {
+  toLocalDateKey,
+  WeekCalendarStrip,
+} from "@/components/WeekCalendarStrip";
 
 interface ShowItem {
   id: string;
@@ -75,6 +79,11 @@ export default function UserPortalPage() {
   const [activeSection, setActiveSection] = useState("shows");
   const [shows, setShows] = useState<ShowItem[]>([]);
   const [query, setQuery] = useState("");
+  const [selectedDate, setSelectedDate] = useState<string>("");
+
+  useEffect(() => {
+    setSelectedDate(toLocalDateKey(new Date()));
+  }, []);
   const [selectedShow, setSelectedShow] = useState<ShowItem | null>(null);
   const [seats, setSeats] = useState<SeatItem[]>([]);
   const [selectedSeatIds, setSelectedSeatIds] = useState<string[]>([]);
@@ -283,15 +292,15 @@ export default function UserPortalPage() {
         </div>
       )}
 
-      {/* Section 1: Browse Shows */}
+      {/* Section 1: Browse Shows — 1-Week BookMyShow Calendar & Showtimes */}
       {activeSection === "shows" && (
-        <div className="space-y-4">
+        <div className="space-y-5">
           <div className="flex flex-col gap-3 sm:flex-row">
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search shows by title, city, or venue..."
+              placeholder="Search movies, shows, cities, or theaters..."
               className="h-10 flex-1 rounded-lg border border-[#d1d5db] bg-white px-3.5 text-[14px] text-[#111827] placeholder-[#9ca3af] focus:border-[#f84464] focus:outline-none"
             />
             <Button variant="outline" onClick={() => void loadOverview()}>
@@ -299,47 +308,110 @@ export default function UserPortalPage() {
             </Button>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {shows.map((show) => (
-              <Card key={show.id} className="p-5">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <Badge tone="rose">{show.category}</Badge>
-                      <span className="text-[12px] text-[#6b7280]">
-                        {show.city}
-                      </span>
-                    </div>
-                    <h3 className="mt-2 text-[17px] font-semibold text-[#111827]">
-                      {show.title}
-                    </h3>
-                    <p className="mt-0.5 text-[13px] text-[#4b5563]">
-                      {show.venue}
-                    </p>
-                    <p className="mt-1 text-[12px] text-[#6b7280]">
-                      {new Date(show.showTime).toLocaleString()} ·{" "}
-                      {show.availableSeats}/{show.totalSeats} seats ·{" "}
-                      <strong className="text-[#111827]">
-                        {show.currency} {show.price}
-                      </strong>
-                    </p>
-                  </div>
+          <WeekCalendarStrip
+            selectedDate={selectedDate}
+            onSelectDate={setSelectedDate}
+            showCountsByDate={shows.reduce<Record<string, number>>((acc, s) => {
+              const k = toLocalDateKey(s.showTime);
+              acc[k] = (acc[k] || 0) + 1;
+              return acc;
+            }, {})}
+          />
 
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    onClick={() => {
-                      void loadShowSeats(show.id);
-                      setSelectedSeatIds([]);
-                      setActiveSection("seatmap");
-                    }}
-                  >
-                    Select Seats
-                  </Button>
-                </div>
-              </Card>
-            ))}
-          </div>
+          {(() => {
+            const visibleShows = shows.filter(
+              (s) => toLocalDateKey(s.showTime) === selectedDate
+            );
+
+            if (visibleShows.length === 0) {
+              return (
+                <Card>
+                  <p className="text-[14px] text-[#6b7280]">
+                    No shows scheduled for this date. Try selecting another date
+                    above.
+                  </p>
+                </Card>
+              );
+            }
+
+            // Group BookMyShow-style: Title -> Venue -> Showtime Pills
+            const byTitle = visibleShows.reduce<Record<string, ShowItem[]>>(
+              (acc, s) => {
+                acc[s.title] = acc[s.title] || [];
+                acc[s.title].push(s);
+                return acc;
+              },
+              {}
+            );
+
+            return (
+              <div className="space-y-4">
+                {Object.entries(byTitle).map(([title, titleShows]) => {
+                  const first = titleShows[0];
+                  const byVenue = titleShows.reduce<Record<string, ShowItem[]>>(
+                    (acc, s) => {
+                      const vKey = `${s.venue}, ${s.city}`;
+                      acc[vKey] = acc[vKey] || [];
+                      acc[vKey].push(s);
+                      return acc;
+                    },
+                    {}
+                  );
+
+                  return (
+                    <Card key={title} className="p-5">
+                      <div className="flex flex-wrap items-center gap-2 border-b border-[#e5e7eb] pb-3">
+                        <h3 className="text-[18px] font-bold text-[#111827]">
+                          {title}
+                        </h3>
+                        <Badge tone="rose">{first.category}</Badge>
+                      </div>
+
+                      <div className="mt-4 space-y-4">
+                        {Object.entries(byVenue).map(([venueLabel, slots]) => (
+                          <div
+                            key={venueLabel}
+                            className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+                          >
+                            <div className="sm:w-64 shrink-0">
+                              <p className="text-[14px] font-semibold text-[#111827]">
+                                {venueLabel}
+                              </p>
+                            </div>
+                            <div className="flex flex-1 flex-wrap gap-2">
+                              {slots.map((slot) => (
+                                <button
+                                  key={slot.id}
+                                  type="button"
+                                  onClick={() => {
+                                    void loadShowSeats(slot.id);
+                                    setSelectedSeatIds([]);
+                                    setActiveSection("seatmap");
+                                  }}
+                                  className="rounded-lg border border-[#10b981] bg-white px-3.5 py-2 text-left transition-colors hover:bg-[#ecfdf5] cursor-pointer"
+                                >
+                                  <p className="text-[13px] font-bold text-[#059669]">
+                                    {new Date(slot.showTime).toLocaleTimeString(
+                                      [],
+                                      { hour: "2-digit", minute: "2-digit" }
+                                    )}
+                                  </p>
+                                  <p className="text-[11px] text-[#4b5563]">
+                                    {slot.screenName || "Standard"} ·{" "}
+                                    {slot.currency} {slot.price}+
+                                  </p>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </Card>
+                  );
+                })}
+              </div>
+            );
+          })()}
         </div>
       )}
 

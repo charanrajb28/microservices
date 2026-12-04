@@ -992,6 +992,24 @@ export class EventService {
     return this.getShowWithSeats(showId);
   }
 
+  async deleteShow(showId: string): Promise<{ deleted: boolean; id: string }> {
+    const res = await this.pool.query('DELETE FROM shows WHERE id = $1 RETURNING id', [showId]);
+    if (res.rowCount === 0) {
+      throw new NotFoundError('Show not found');
+    }
+    return { deleted: true, id: showId };
+  }
+
+  async deleteCatalogShow(catalogId: string): Promise<{ deleted: boolean; id: string }> {
+    const res = await this.pool.query('DELETE FROM catalog_shows WHERE id = $1 RETURNING id', [
+      catalogId,
+    ]);
+    if (res.rowCount === 0) {
+      throw new NotFoundError('Catalog show not found');
+    }
+    return { deleted: true, id: catalogId };
+  }
+
   async lockSeats(showId: string, seatIds: string[], userId: string) {
     if (seatIds.length === 0) {
       throw new ValidationError('At least one seatId is required');

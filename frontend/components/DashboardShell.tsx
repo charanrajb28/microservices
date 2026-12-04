@@ -6,9 +6,17 @@ import { AuthUser } from "@/lib/api";
 import { Navbar } from "@/components/Navbar";
 import { Badge, Button } from "@/components/ui";
 
+export interface NavSubItem {
+  id: string;
+  label: string;
+  href?: string;
+}
+
 export interface NavItem {
   id: string;
   label: string;
+  href?: string;
+  children?: NavSubItem[];
 }
 
 interface DashboardShellProps {
@@ -35,6 +43,19 @@ export function DashboardShell({
   children,
 }: DashboardShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>(() => {
+    const initial: Record<string, boolean> = {};
+    for (const item of navItems) {
+      if (item.children && item.children.length > 0) {
+        initial[item.id] = true;
+      }
+    }
+    return initial;
+  });
+
+  const toggleExpand = (id: string) => {
+    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f5f5f7] text-[#111827]">
@@ -81,23 +102,103 @@ export function DashboardShell({
           </p>
           <nav className="space-y-1">
             {navItems.map((item) => {
-              const active = item.id === activeSection;
+              const hasChildren = Boolean(item.children && item.children.length > 0);
+              const isExpanded = expandedIds[item.id] ?? true;
+              const childActive =
+                item.children?.some((c) => c.id === activeSection) ?? false;
+              const active = item.id === activeSection || childActive;
+
               return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    onSelectSection(item.id);
-                    setSidebarOpen(false);
-                  }}
-                  className={`flex w-full items-center rounded-lg px-3 py-2 text-left text-[14px] font-medium transition-colors cursor-pointer ${
-                    active
-                      ? "bg-[#fff1f2] text-[#e11d48]"
-                      : "text-[#4b5563] hover:bg-[#f3f4f6] hover:text-[#111827]"
-                  }`}
-                >
-                  {item.label}
-                </button>
+                <div key={item.id}>
+                  <div className="flex items-center">
+                    {item.href ? (
+                      <Link
+                        href={item.href}
+                        onClick={() => setSidebarOpen(false)}
+                        className={`flex flex-1 items-center justify-between rounded-lg px-3 py-2 text-left text-[14px] font-medium transition-colors ${
+                          active
+                            ? "bg-[#fff1f2] text-[#e11d48]"
+                            : "text-[#4b5563] hover:bg-[#f3f4f6] hover:text-[#111827]"
+                        }`}
+                      >
+                        <span className="truncate">{item.label}</span>
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSelectSection(item.id);
+                          if (hasChildren) {
+                            setExpandedIds((prev) => ({
+                              ...prev,
+                              [item.id]: true,
+                            }));
+                          }
+                          setSidebarOpen(false);
+                        }}
+                        className={`flex flex-1 items-center justify-between rounded-lg px-3 py-2 text-left text-[14px] font-medium transition-colors cursor-pointer ${
+                          active
+                            ? "bg-[#fff1f2] text-[#e11d48]"
+                            : "text-[#4b5563] hover:bg-[#f3f4f6] hover:text-[#111827]"
+                        }`}
+                      >
+                        <span className="truncate">{item.label}</span>
+                      </button>
+                    )}
+
+                    {hasChildren && (
+                      <button
+                        type="button"
+                        aria-label={`Toggle ${item.label} submenu`}
+                        onClick={() => toggleExpand(item.id)}
+                        className="ml-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[12px] text-[#6b7280] hover:bg-[#f3f4f6] hover:text-[#111827] cursor-pointer"
+                      >
+                        {isExpanded ? "▾" : "▸"}
+                      </button>
+                    )}
+                  </div>
+
+                  {hasChildren && isExpanded && (
+                    <div className="mt-1 ml-3 space-y-0.5 border-l border-[#e5e7eb] pl-2.5">
+                      {item.children!.map((sub) => {
+                        const subActive = sub.id === activeSection;
+                        if (sub.href) {
+                          return (
+                            <Link
+                              key={sub.id}
+                              href={sub.href}
+                              onClick={() => setSidebarOpen(false)}
+                              className={`block truncate rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors ${
+                                subActive
+                                  ? "bg-[#fff1f2] text-[#e11d48]"
+                                  : "text-[#6b7280] hover:bg-[#f3f4f6] hover:text-[#111827]"
+                              }`}
+                            >
+                              {sub.label}
+                            </Link>
+                          );
+                        }
+                        return (
+                          <button
+                            key={sub.id}
+                            type="button"
+                            onClick={() => {
+                              onSelectSection(sub.id);
+                              setSidebarOpen(false);
+                            }}
+                            className={`block w-full truncate rounded-md px-2.5 py-1.5 text-left text-[13px] font-medium transition-colors cursor-pointer ${
+                              subActive
+                                ? "bg-[#fff1f2] text-[#e11d48]"
+                                : "text-[#6b7280] hover:bg-[#f3f4f6] hover:text-[#111827]"
+                            }`}
+                          >
+                            {sub.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               );
             })}
           </nav>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
@@ -43,12 +43,6 @@ interface PaymentStats {
   failedCount: number;
   totalRevenue: number;
 }
-
-const ADMIN_NAV: NavItem[] = [
-  { id: "overview", label: "Overview" },
-  { id: "theaters", label: "Theaters & Screens" },
-  { id: "publish", label: "Publish Show / Movie" },
-];
 
 export default function AdminPortalPage() {
   const { user, loading: authLoading, logout } = useAuth("ADMIN");
@@ -158,6 +152,25 @@ export default function AdminPortalPage() {
     }
   };
 
+  const handleDeleteCatalogShow = async (catalogId: string) => {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await apiRequest(`/api/events/catalog/${catalogId}`, {
+        method: "DELETE",
+      });
+      setMessage("Deleted catalog show.");
+      await loadAdminData();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to delete catalog show"
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleToggleCatalogStatus = async (
     catalogId: string,
     nextStatus: "AVAILABLE" | "ARCHIVED"
@@ -181,6 +194,32 @@ export default function AdminPortalPage() {
     }
   };
 
+  const adminNav = useMemo<NavItem[]>(
+    () => [
+      { id: "overview", label: "Overview" },
+      {
+        id: "theaters",
+        label: "Theaters & Screens",
+        children: [
+          { id: "theaters", label: "All Theaters" },
+          ...theaters.map((t) => ({
+            id: `theater-${t.id}`,
+            label: `${t.name} (${t.city})`,
+            href: `/dashboard/admin/theaters/${t.id}`,
+          })),
+        ],
+      },
+      {
+        id: "publish",
+        label: "Publish Show / Movie",
+        children: [
+          { id: "publish", label: "Add to Catalog" },
+        ],
+      },
+    ],
+    [theaters]
+  );
+
   if (authLoading || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#f5f5f7] text-[#6b7280]">
@@ -195,7 +234,7 @@ export default function AdminPortalPage() {
       subtitle="Register theaters & screens and publish available movies & shows to the catalog."
       roleBadge="ADMIN"
       user={user}
-      navItems={ADMIN_NAV}
+      navItems={adminNav}
       activeSection={activeSection}
       onSelectSection={setActiveSection}
       onLogout={logout}
@@ -463,8 +502,17 @@ export default function AdminPortalPage() {
             ) : (
               <div className="space-y-3">
                 {catalogShows.map((item) => (
-                  <Card key={item.id} className="p-4">
-                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                  <Card key={item.id} className="relative p-4">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      title={`Delete "${item.title}"`}
+                      onClick={() => void handleDeleteCatalogShow(item.id)}
+                      className="absolute top-3 right-3 flex h-7 w-7 items-center justify-center rounded-full border border-[#e5e7eb] bg-white text-[14px] font-bold text-[#6b7280] hover:border-[#fecaca] hover:bg-[#fef2f2] hover:text-[#dc2626] cursor-pointer"
+                    >
+                      ×
+                    </button>
+                    <div className="flex flex-col justify-between gap-3 pr-9 sm:flex-row sm:items-center">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
                           <h4 className="text-[16px] font-semibold text-[#111827]">

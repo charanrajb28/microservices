@@ -156,6 +156,15 @@ export function createEventRouter(eventService: EventService): Router {
     })
   );
 
+  router.delete(
+    '/catalog/:catalogId',
+    requireRoles(UserRole.ADMIN),
+    asyncHandler(async (req, res) => {
+      const result = await eventService.deleteCatalogShow(String(req.params.catalogId));
+      res.json({ success: true, data: result });
+    })
+  );
+
   router.get(
     '/theaters',
     asyncHandler(async (_req, res) => {
@@ -244,6 +253,15 @@ export function createEventRouter(eventService: EventService): Router {
     validateBody(statusSchema),
     asyncHandler(async (req, res) => {
       const result = await eventService.updateShowStatus(String(req.params.id), req.body.status);
+      res.json({ success: true, data: result });
+    })
+  );
+
+  router.delete(
+    '/:id',
+    requireRoles(UserRole.ADMIN),
+    asyncHandler(async (req, res) => {
+      const result = await eventService.deleteShow(String(req.params.id));
       res.json({ success: true, data: result });
     })
   );
