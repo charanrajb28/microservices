@@ -80,11 +80,10 @@ export default function LoginPage() {
                 setMode("login");
                 setError("");
               }}
-              className={`flex-1 rounded-md py-2 text-[13px] font-semibold transition-colors cursor-pointer ${
-                mode === "login"
-                  ? "bg-white text-[#111827] shadow-xs"
-                  : "text-[#6b7280] hover:text-[#111827]"
-              }`}
+              className={`flex-1 rounded-md py-2 text-[13px] font-semibold transition-colors cursor-pointer ${mode === "login"
+                ? "bg-white text-[#111827] shadow-xs"
+                : "text-[#6b7280] hover:text-[#111827]"
+                }`}
             >
               Sign In
             </button>
@@ -94,11 +93,10 @@ export default function LoginPage() {
                 setMode("register");
                 setError("");
               }}
-              className={`flex-1 rounded-md py-2 text-[13px] font-semibold transition-colors cursor-pointer ${
-                mode === "register"
-                  ? "bg-white text-[#111827] shadow-xs"
-                  : "text-[#6b7280] hover:text-[#111827]"
-              }`}
+              className={`flex-1 rounded-md py-2 text-[13px] font-semibold transition-colors cursor-pointer ${mode === "register"
+                ? "bg-white text-[#111827] shadow-xs"
+                : "text-[#6b7280] hover:text-[#111827]"
+                }`}
             >
               Create Account
             </button>
@@ -186,8 +184,8 @@ export default function LoginPage() {
               {busy
                 ? "Please wait..."
                 : mode === "login"
-                ? "Sign In"
-                : "Create Account"}
+                  ? "Sign In"
+                  : "Create Account"}
             </Button>
           </form>
 
@@ -196,8 +194,8 @@ export default function LoginPage() {
               Default Admin Credentials
             </p>
             <p className="mt-1">
-              Email: <span className="font-medium">admin@showbook.local</span> ·
-              Password: <span className="font-medium">Admin@123</span>
+              Email: <span className="font-medium">admin@showbook.io</span> ·
+              Password: <span className="font-medium">Admin@1234</span>
             </p>
           </div>
         </Card>

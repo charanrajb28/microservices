@@ -272,30 +272,52 @@ export class EventService {
       const sc = res.rows[0];
 
       let insertedCount = 0;
-      if (input.seats && input.seats.length > 0) {
-        for (const s of input.seats) {
-          const gridRow = s.gridRow ?? (s.rowLabel.trim().toUpperCase().charCodeAt(0) - 64);
-          const gridCol = s.gridCol ?? s.seatNumber;
-          await client.query(
-            `INSERT INTO screen_seats (screen_id, grid_row, grid_col, row_label, seat_number, seat_code, tier)
-             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-            [sc.id, gridRow, gridCol, s.rowLabel.trim(), s.seatNumber, s.seatCode.trim(), s.tier.trim()]
-          );
-          insertedCount++;
-        }
-      } else {
-        for (let r = 0; r < rowCount; r++) {
-          const rowLabel = String.fromCharCode(65 + r);
-          const tier = r === rowCount - 1 ? 'RECLINER' : r >= Math.floor(rowCount / 2) ? 'PREMIUM' : 'REGULAR';
-          for (let c = 1; c <= cols; c++) {
-            await client.query(
-              `INSERT INTO screen_seats (screen_id, grid_row, grid_col, row_label, seat_number, seat_code, tier)
-               VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-              [sc.id, r + 1, c, rowLabel, c, `${rowLabel}${c}`, tier]
-            );
-            insertedCount++;
-          }
-        }
+      const seatsToInsert =
+        input.seats && input.seats.length > 0
+          ? input.seats.map((s) => ({
+              gridRow: s.gridRow ?? (s.rowLabel.trim().toUpperCase().charCodeAt(0) - 64),
+              gridCol: s.gridCol ?? s.seatNumber,
+              rowLabel: s.rowLabel.trim(),
+              seatNumber: s.seatNumber,
+              seatCode: s.seatCode.trim(),
+              tier: s.tier.trim(),
+            }))
+          : Array.from({ length: rowCount }, (_, r) => {
+              const rowLabel = String.fromCharCode(65 + r);
+              const tier =
+                r === rowCount - 1
+                  ? 'RECLINER'
+                  : r >= Math.floor(rowCount / 2)
+                  ? 'PREMIUM'
+                  : 'REGULAR';
+              return Array.from({ length: cols }, (_, cIdx) => {
+                const c = cIdx + 1;
+                return {
+                  gridRow: r + 1,
+                  gridCol: c,
+                  rowLabel,
+                  seatNumber: c,
+                  seatCode: `${rowLabel}${c}`,
+                  tier,
+                };
+              });
+            }).flat();
+
+      if (seatsToInsert.length > 0) {
+        await client.query(
+          `INSERT INTO screen_seats (screen_id, grid_row, grid_col, row_label, seat_number, seat_code, tier)
+           SELECT $1, * FROM UNNEST($2::int[], $3::int[], $4::text[], $5::int[], $6::text[], $7::text[])`,
+          [
+            sc.id,
+            seatsToInsert.map((s) => s.gridRow),
+            seatsToInsert.map((s) => s.gridCol),
+            seatsToInsert.map((s) => s.rowLabel),
+            seatsToInsert.map((s) => s.seatNumber),
+            seatsToInsert.map((s) => s.seatCode),
+            seatsToInsert.map((s) => s.tier),
+          ]
+        );
+        insertedCount = seatsToInsert.length;
       }
 
       return {
@@ -424,16 +446,28 @@ export class EventService {
       let insertedCount = 0;
       if (input.seats && input.seats.length > 0) {
         await client.query('DELETE FROM screen_seats WHERE screen_id = $1', [screenId]);
-        for (const s of input.seats) {
-          const gridRow = s.gridRow ?? (s.rowLabel.trim().toUpperCase().charCodeAt(0) - 64);
-          const gridCol = s.gridCol ?? s.seatNumber;
-          await client.query(
-            `INSERT INTO screen_seats (screen_id, grid_row, grid_col, row_label, seat_number, seat_code, tier)
-             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-            [screenId, gridRow, gridCol, s.rowLabel.trim(), s.seatNumber, s.seatCode.trim(), s.tier.trim()]
-          );
-          insertedCount++;
-        }
+        const mapped = input.seats.map((s) => ({
+          gridRow: s.gridRow ?? (s.rowLabel.trim().toUpperCase().charCodeAt(0) - 64),
+          gridCol: s.gridCol ?? s.seatNumber,
+          rowLabel: s.rowLabel.trim(),
+          seatNumber: s.seatNumber,
+          seatCode: s.seatCode.trim(),
+          tier: s.tier.trim(),
+        }));
+        await client.query(
+          `INSERT INTO screen_seats (screen_id, grid_row, grid_col, row_label, seat_number, seat_code, tier)
+           SELECT $1, * FROM UNNEST($2::int[], $3::int[], $4::text[], $5::int[], $6::text[], $7::text[])`,
+          [
+            screenId,
+            mapped.map((s) => s.gridRow),
+            mapped.map((s) => s.gridCol),
+            mapped.map((s) => s.rowLabel),
+            mapped.map((s) => s.seatNumber),
+            mapped.map((s) => s.seatCode),
+            mapped.map((s) => s.tier),
+          ]
+        );
+        insertedCount = mapped.length;
       } else {
         const countRes = await client.query<{ count: string }>(
           'SELECT COUNT(*)::text AS count FROM screen_seats WHERE screen_id = $1',
@@ -605,28 +639,51 @@ export class EventService {
       );
       const id = res.rows[0].id;
 
-      if (templateSeats.length > 0) {
-        for (const ts of templateSeats) {
-          await client.query(
-            `INSERT INTO seats (show_id, grid_row, grid_col, row_label, seat_number, seat_code, tier)
-             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-            [id, ts.grid_row, ts.grid_col, ts.row_label, ts.seat_number, ts.seat_code, ts.tier]
-          );
-        }
-      } else {
-        const rowCount = Math.min(12, Math.max(1, input.rows ?? 4));
-        const cols = Math.min(20, Math.max(2, input.seatsPerRow ?? 8));
-        for (let r = 0; r < rowCount; r++) {
-          const rowLabel = String.fromCharCode(65 + r);
-          const tier = r === rowCount - 1 ? 'PREMIUM' : 'REGULAR';
-          for (let c = 1; c <= cols; c++) {
-            await client.query(
-              `INSERT INTO seats (show_id, grid_row, grid_col, row_label, seat_number, seat_code, tier)
-               VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-              [id, r + 1, c, rowLabel, c, `${rowLabel}${c}`, tier]
-            );
-          }
-        }
+      const seatsToInsert =
+        templateSeats.length > 0
+          ? templateSeats.map((ts) => ({
+              gridRow: ts.grid_row,
+              gridCol: ts.grid_col,
+              rowLabel: ts.row_label,
+              seatNumber: ts.seat_number,
+              seatCode: ts.seat_code,
+              tier: ts.tier,
+            }))
+          : Array.from(
+              { length: Math.min(12, Math.max(1, input.rows ?? 4)) },
+              (_, r) => {
+                const rowCount = Math.min(12, Math.max(1, input.rows ?? 4));
+                const cols = Math.min(20, Math.max(2, input.seatsPerRow ?? 8));
+                const rowLabel = String.fromCharCode(65 + r);
+                const tier = r === rowCount - 1 ? 'PREMIUM' : 'REGULAR';
+                return Array.from({ length: cols }, (_, cIdx) => {
+                  const c = cIdx + 1;
+                  return {
+                    gridRow: r + 1,
+                    gridCol: c,
+                    rowLabel,
+                    seatNumber: c,
+                    seatCode: `${rowLabel}${c}`,
+                    tier,
+                  };
+                });
+              }
+            ).flat();
+
+      if (seatsToInsert.length > 0) {
+        await client.query(
+          `INSERT INTO seats (show_id, grid_row, grid_col, row_label, seat_number, seat_code, tier)
+           SELECT $1, * FROM UNNEST($2::int[], $3::int[], $4::text[], $5::int[], $6::text[], $7::text[])`,
+          [
+            id,
+            seatsToInsert.map((s) => s.gridRow),
+            seatsToInsert.map((s) => s.gridCol),
+            seatsToInsert.map((s) => s.rowLabel),
+            seatsToInsert.map((s) => s.seatNumber),
+            seatsToInsert.map((s) => s.seatCode),
+            seatsToInsert.map((s) => s.tier),
+          ]
+        );
       }
 
       return id;

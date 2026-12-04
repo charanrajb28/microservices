@@ -319,6 +319,48 @@ function TheaterDashboardContent() {
     );
   };
 
+  const handleAddRow = () => {
+    if (grid.length >= 12) return;
+    const nextRowIndex = grid.length;
+    const rowLabel = String.fromCharCode(65 + nextRowIndex);
+    const colCount = grid[0]?.length || Math.min(20, Math.max(2, Number(seatsPerRow)));
+    const newRow: SeatCell[] = [];
+    for (let c = 1; c <= colCount; c++) {
+      newRow.push({
+        gridRow: nextRowIndex + 1,
+        gridCol: c,
+        rowLabel,
+        selected: true,
+        className: activeClass || "Silver",
+      });
+    }
+    setGrid((prev) => [...prev, newRow]);
+    setRows(nextRowIndex + 1);
+  };
+
+  const handleAddColumn = () => {
+    const currentCols = grid[0]?.length || Number(seatsPerRow);
+    if (currentCols >= 20) return;
+    const nextCol = currentCols + 1;
+    setGrid((prev) =>
+      prev.map((row, rIdx) => {
+        const rowLabel = row[0]?.rowLabel || String.fromCharCode(65 + rIdx);
+        const rowClass = row.find((c) => c.selected)?.className || activeClass || "Silver";
+        return [
+          ...row,
+          {
+            gridRow: rIdx + 1,
+            gridCol: nextCol,
+            rowLabel,
+            selected: true,
+            className: rowClass,
+          },
+        ];
+      })
+    );
+    setSeatsPerRow(nextCol);
+  };
+
   const selectedSeats = grid.flatMap((row, rIdx) => {
     let liveNum = 0;
     return row
@@ -812,6 +854,22 @@ function TheaterDashboardContent() {
                   {/* Quick Grid Helpers */}
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={grid.length >= 12}
+                        onClick={handleAddRow}
+                      >
+                        + Add Row
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={(grid[0]?.length || seatsPerRow) >= 20}
+                        onClick={handleAddColumn}
+                      >
+                        + Add Column
+                      </Button>
                       <Button
                         size="sm"
                         variant="outline"
