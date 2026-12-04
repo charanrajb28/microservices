@@ -992,12 +992,34 @@ export class EventService {
     return this.getShowWithSeats(showId);
   }
 
-  async deleteShow(showId: string): Promise<{ deleted: boolean; id: string }> {
-    const res = await this.pool.query('DELETE FROM shows WHERE id = $1 RETURNING id', [showId]);
-    if (res.rowCount === 0) {
+  async deleteShow(showId: string): Promise<{ deleted: boolean; deletedCount: number; id: string }> {
+    const targetRes = await this.pool.query<{
+      id: string;
+      title: string;
+      theater_id: string | null;
+      screen_id: string | null;
+      show_time: string;
+    }>(
+      'SELECT id, title, theater_id, screen_id, show_time FROM shows WHERE id = $1',
+      [showId]
+    );
+    if (targetRes.rows.length === 0) {
       throw new NotFoundError('Show not found');
     }
-    return { deleted: true, id: showId };
+    const target = targetRes.rows[0];
+
+    // Delete this same showtime slot across all active/upcoming dates in the theater/screen
+    const delRes = await this.pool.query(
+      `DELETE FROM shows
+       WHERE title = $1
+         AND theater_id IS NOT DISTINCT FROM $2
+         AND screen_id IS NOT DISTINCT FROM $3
+         AND EXTRACT(HOUR FROM show_time AT TIME ZONE 'UTC') = EXTRACT(HOUR FROM $4::timestamptz AT TIME ZONE 'UTC')
+         AND EXTRACT(MINUTE FROM show_time AT TIME ZONE 'UTC') = EXTRACT(MINUTE FROM $4::timestamptz AT TIME ZONE 'UTC')`,
+      [target.title, target.theater_id, target.screen_id, target.show_time]
+    );
+
+    return { deleted: true, deletedCount: delRes.rowCount || 1, id: showId };
   }
 
   async deleteCatalogShow(catalogId: string): Promise<{ deleted: boolean; id: string }> {

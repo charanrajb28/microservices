@@ -197,8 +197,13 @@ function TheaterDashboardContent() {
     setError("");
     setMessage("");
     try {
-      await apiRequest(`/api/events/${slotId}`, { method: "DELETE" });
-      setMessage("Deleted showtime slot.");
+      const res = await apiRequest<{ deletedCount?: number }>(
+        `/api/events/${slotId}`,
+        { method: "DELETE" }
+      );
+      setMessage(
+        `Deleted ${res.data.deletedCount ?? 1} slot(s) across all active dates.`
+      );
       await loadTheaterAndShows();
     } catch (err) {
       setError(
@@ -209,15 +214,21 @@ function TheaterDashboardContent() {
     }
   };
 
-  const handleDeleteShowGroup = async (slots: ShowItem[]) => {
+  const handleDeleteShowGroup = async (title: string) => {
+    const matching = theaterShows.filter((s) => s.title === title);
+    if (matching.length === 0) return;
     setBusy(true);
     setError("");
     setMessage("");
     try {
       await Promise.all(
-        slots.map((s) => apiRequest(`/api/events/${s.id}`, { method: "DELETE" }))
+        matching.map((s) =>
+          apiRequest(`/api/events/${s.id}`, { method: "DELETE" })
+        )
       );
-      setMessage(`Deleted ${slots.length} showtime slot(s).`);
+      setMessage(
+        `Deleted all "${title}" slots across all active dates.`
+      );
       await loadTheaterAndShows();
     } catch (err) {
       setError(
@@ -808,8 +819,8 @@ function TheaterDashboardContent() {
                             <button
                               type="button"
                               disabled={busy}
-                              title={`Delete all "${title}" slots on this date`}
-                              onClick={() => void handleDeleteShowGroup(slots)}
+                              title={`Delete all "${title}" slots across all active dates`}
+                              onClick={() => void handleDeleteShowGroup(title)}
                               className="absolute top-3 right-3 flex h-7 w-7 items-center justify-center rounded-full border border-[#e5e7eb] bg-white text-[14px] font-bold text-[#6b7280] hover:border-[#fecaca] hover:bg-[#fef2f2] hover:text-[#dc2626] cursor-pointer"
                             >
                               ×
