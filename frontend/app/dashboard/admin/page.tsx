@@ -44,15 +44,33 @@ interface PaymentStats {
   totalRevenue: number;
 }
 
+interface GatewayConfigDto {
+  connected: boolean;
+  provider: string;
+  baseUrl: string;
+  accountNumber: string;
+  merchantName: string;
+  maskedKey: string | null;
+  updatedAt?: string;
+}
+
 export default function AdminPortalPage() {
   const { user, loading: authLoading, logout } = useAuth("ADMIN");
   const [activeSection, setActiveSection] = useState("overview");
   const [theaters, setTheaters] = useState<TheaterItem[]>([]);
   const [catalogShows, setCatalogShows] = useState<CatalogShowItem[]>([]);
   const [paymentStats, setPaymentStats] = useState<PaymentStats | null>(null);
+  const [gatewayConfig, setGatewayConfig] = useState<GatewayConfigDto | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const [gatewayForm, setGatewayForm] = useState({
+    baseUrl: "https://ybevault.hackaybe.com",
+    merchantName: "ShowBook Box Office",
+    accountNumber: "",
+    apiKey: "",
+  });
 
   const [theaterForm, setTheaterForm] = useState({
     name: "",
@@ -71,14 +89,24 @@ export default function AdminPortalPage() {
 
   const loadAdminData = useCallback(async () => {
     try {
-      const [theatersRes, catalogRes, statsRes] = await Promise.all([
+      const [theatersRes, catalogRes, statsRes, gatewayRes] = await Promise.all([
         apiRequest<TheaterItem[]>("/api/events/theaters"),
         apiRequest<CatalogShowItem[]>("/api/events/catalog"),
         apiRequest<PaymentStats>("/api/payments/stats"),
+        apiRequest<GatewayConfigDto>("/api/payments/gateway/config"),
       ]);
       setTheaters(theatersRes.data);
       setCatalogShows(catalogRes.data);
       setPaymentStats(statsRes.data);
+      setGatewayConfig(gatewayRes.data);
+      if (gatewayRes.data.connected) {
+        setGatewayForm((prev) => ({
+          ...prev,
+          baseUrl: gatewayRes.data.baseUrl || prev.baseUrl,
+          merchantName: gatewayRes.data.merchantName || prev.merchantName,
+          accountNumber: gatewayRes.data.accountNumber || prev.accountNumber,
+        }));
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to load admin data"
@@ -194,6 +222,57 @@ export default function AdminPortalPage() {
     }
   };
 
+  const handleSaveGateway = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const res = await apiRequest<GatewayConfigDto>(
+        "/api/payments/gateway/config",
+        {
+          method: "PUT",
+          body: JSON.stringify(gatewayForm),
+        }
+      );
+      setGatewayConfig(res.data);
+      setGatewayForm((prev) => ({ ...prev, apiKey: "" }));
+      setMessage(
+        `Connected YbeVault account ${res.data.accountNumber} (${res.data.merchantName}).`
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to connect YbeVault"
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDisconnectGateway = async () => {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await apiRequest("/api/payments/gateway/config", { method: "DELETE" });
+      setGatewayConfig({
+        connected: false,
+        provider: "YBEVAULT",
+        baseUrl: "https://ybevault.hackaybe.com",
+        accountNumber: "",
+        merchantName: "ShowBook Box Office",
+        maskedKey: null,
+      });
+      setMessage("Disconnected YbeVault payment gateway.");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to disconnect gateway"
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const adminNav = useMemo<NavItem[]>(
     () => [
       { id: "overview", label: "Overview" },
@@ -212,10 +291,9 @@ export default function AdminPortalPage() {
       {
         id: "publish",
         label: "Publish Show / Movie",
-        children: [
-          { id: "publish", label: "Add to Catalog" },
-        ],
+        children: [{ id: "publish", label: "Add to Catalog" }],
       },
+      { id: "gateway", label: "Payment Gateway (YbeVault)" },
     ],
     [theaters]
   );
@@ -556,6 +634,130 @@ export default function AdminPortalPage() {
               </div>
             )}
           </div>
+        </div>
+      )}
+      {activeSection === "gateway" && (
+        <div className="space-y-6">
+          <Card>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e5e7eb] pb-4">
+              <div>
+                <h2 className="text-[18px] font-bold text-[#111827]">
+                  YbeVault Payment Gateway Connection
+                </h2>
+                <p className="mt-1 text-[13px] text-[#6b7280]">
+                  Connect your YbeVault Merchant Account so all customer ticket
+                  payments credit directly to your vault.
+                </p>
+              </div>
+              <Badge tone={gatewayConfig?.connected ? "green" : "amber"}>
+                {gatewayConfig?.connected ? "CONNECTED" : "NOT CONNECTED"}
+              </Badge>
+            </div>
+
+            {gatewayConfig?.connected && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#a7f3d0] bg-[#ecfdf5] p-4">
+                <div className="text-[13px] text-[#065f46]">
+                  <p className="font-semibold">
+                    {gatewayConfig.merchantName} · {gatewayConfig.accountNumber}
+                  </p>
+                  <p className="text-[12px]">
+                    Key: {gatewayConfig.maskedKey} · Endpoint:{" "}
+                    {gatewayConfig.baseUrl}
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => void handleDisconnectGateway()}
+                >
+                  Disconnect
+                </Button>
+              </div>
+            )}
+
+            <form
+              onSubmit={handleSaveGateway}
+              className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2"
+            >
+              <div>
+                <label className="mb-1.5 block text-[13px] font-medium text-[#374151]">
+                  YbeVault Gateway URL
+                </label>
+                <input
+                  required
+                  type="url"
+                  value={gatewayForm.baseUrl}
+                  onChange={(e) =>
+                    setGatewayForm({ ...gatewayForm, baseUrl: e.target.value })
+                  }
+                  className="h-10 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-[13px] font-medium text-[#374151]">
+                  Merchant Display Name
+                </label>
+                <input
+                  required
+                  type="text"
+                  placeholder="ShowBook Box Office"
+                  value={gatewayForm.merchantName}
+                  onChange={(e) =>
+                    setGatewayForm({
+                      ...gatewayForm,
+                      merchantName: e.target.value,
+                    })
+                  }
+                  className="h-10 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-[13px] font-medium text-[#374151]">
+                  Settlement Account Number
+                </label>
+                <input
+                  required
+                  type="text"
+                  placeholder="BV-7410-9281-3304"
+                  value={gatewayForm.accountNumber}
+                  onChange={(e) =>
+                    setGatewayForm({
+                      ...gatewayForm,
+                      accountNumber: e.target.value,
+                    })
+                  }
+                  className="h-10 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-[13px] font-medium text-[#374151]">
+                  YbeVault Gateway API Key
+                </label>
+                <input
+                  required
+                  type="password"
+                  placeholder="Paste your YbeVault Bearer key"
+                  value={gatewayForm.apiKey}
+                  onChange={(e) =>
+                    setGatewayForm({ ...gatewayForm, apiKey: e.target.value })
+                  }
+                  className="h-10 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <Button type="submit" disabled={busy}>
+                  {busy
+                    ? "Verifying with YbeVault..."
+                    : "Verify & Connect YbeVault Account"}
+                </Button>
+              </div>
+            </form>
+          </Card>
         </div>
       )}
     </DashboardShell>

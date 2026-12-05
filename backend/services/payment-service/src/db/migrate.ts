@@ -38,6 +38,18 @@ CREATE TABLE IF NOT EXISTS processed_events (
   processed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS gateway_configs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  provider VARCHAR(64) NOT NULL UNIQUE DEFAULT 'YBEVAULT',
+  base_url VARCHAR(500) NOT NULL DEFAULT 'https://ybevault.hackaybe.com',
+  api_key TEXT NOT NULL,
+  account_number VARCHAR(128) NOT NULL,
+  merchant_name VARCHAR(255) NOT NULL DEFAULT 'ShowBook Merchant',
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE INDEX IF NOT EXISTS idx_payments_user ON payments(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_outbox_status ON outbox_events(status, created_at);
 `;

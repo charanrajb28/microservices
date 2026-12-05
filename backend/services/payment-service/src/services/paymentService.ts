@@ -3,6 +3,7 @@ import { Pool } from 'pg';
 import {
   createDomainEvent,
   insertOutboxEvent,
+  ValidationError,
   withTransaction,
 } from '@college-library/common-utils';
 import {
@@ -115,6 +116,209 @@ export class PaymentService {
       succeededPayments: Number(r?.succeeded || 0),
       failedPayments: Number(r?.failed || 0),
       totalVolume: Number(r?.volume || 0),
+    };
+  }
+
+  private maskKey(key: string): string {
+    if (key.length <= 8) return '••••••••';
+    return `${key.slice(0, 6)}••••••${key.slice(-4)}`;
+  }
+
+  private async getActiveGatewayRow() {
+    const res = await this.pool.query<{
+      id: string;
+      provider: string;
+      base_url: string;
+      api_key: string;
+      account_number: string;
+      merchant_name: string;
+      is_active: boolean;
+      updated_at: string;
+    }>(
+      `SELECT id, provider, base_url, api_key, account_number, merchant_name, is_active, updated_at
+       FROM gateway_configs
+       WHERE provider = 'YBEVAULT' AND is_active = TRUE
+       LIMIT 1`
+    );
+    return res.rows[0] || null;
+  }
+
+  async getGatewayStatus() {
+    const row = await this.getActiveGatewayRow();
+    if (!row) {
+      return {
+        connected: false,
+        provider: 'YBEVAULT',
+        baseUrl: 'https://ybevault.hackaybe.com',
+        merchantName: null,
+        accountNumber: null,
+      };
+    }
+    return {
+      connected: true,
+      provider: row.provider,
+      baseUrl: row.base_url,
+      merchantName: row.merchant_name,
+      accountNumber: row.account_number,
+    };
+  }
+
+  async getGatewayConfigForAdmin() {
+    const row = await this.getActiveGatewayRow();
+    if (!row) {
+      return {
+        connected: false,
+        provider: 'YBEVAULT',
+        baseUrl: 'https://ybevault.hackaybe.com',
+        accountNumber: '',
+        merchantName: 'ShowBook Merchant',
+        maskedKey: null,
+        liveProfile: null,
+      };
+    }
+
+    let liveProfile: Record<string, unknown> | null = null;
+    try {
+      const meRes = await fetch(`${row.base_url.replace(/\/+$/, '')}/api/v1/gateway/me`, {
+        headers: { Authorization: `Bearer ${row.api_key}` },
+      });
+      if (meRes.ok) {
+        liveProfile = (await meRes.json()) as Record<string, unknown>;
+      }
+    } catch {
+      liveProfile = null;
+    }
+
+    return {
+      connected: true,
+      provider: row.provider,
+      baseUrl: row.base_url,
+      accountNumber: row.account_number,
+      merchantName: row.merchant_name,
+      maskedKey: this.maskKey(row.api_key),
+      updatedAt: row.updated_at,
+      liveProfile,
+    };
+  }
+
+  async saveGatewayConfig(input: {
+    baseUrl?: string;
+    apiKey: string;
+    accountNumber: string;
+    merchantName?: string;
+  }) {
+    const baseUrl = (input.baseUrl || 'https://ybevault.hackaybe.com').trim().replace(/\/+$/, '');
+    const apiKey = input.apiKey.trim();
+    const accountNumber = input.accountNumber.trim();
+    const merchantName = (input.merchantName || 'ShowBook Merchant').trim();
+
+    if (!apiKey || !accountNumber) {
+      throw new ValidationError('Gateway API key and Account Number are required');
+    }
+
+    const verifyRes = await fetch(`${baseUrl}/api/v1/gateway/me`, {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    if (verifyRes.status === 401 || verifyRes.status === 403) {
+      throw new ValidationError('YbeVault rejected this Gateway API Key (Unauthorized)');
+    }
+    if (!verifyRes.ok) {
+      throw new ValidationError(`Failed to verify YbeVault key (${verifyRes.status})`);
+    }
+
+    await this.pool.query(
+      `INSERT INTO gateway_configs (provider, base_url, api_key, account_number, merchant_name, is_active, updated_at)
+       VALUES ('YBEVAULT', $1, $2, $3, $4, TRUE, NOW())
+       ON CONFLICT (provider)
+       DO UPDATE SET base_url = EXCLUDED.base_url,
+                     api_key = EXCLUDED.api_key,
+                     account_number = EXCLUDED.account_number,
+                     merchant_name = EXCLUDED.merchant_name,
+                     is_active = TRUE,
+                     updated_at = NOW()`,
+      [baseUrl, apiKey, accountNumber, merchantName]
+    );
+
+    return this.getGatewayConfigForAdmin();
+  }
+
+  async disconnectGateway() {
+    await this.pool.query(`DELETE FROM gateway_configs WHERE provider = 'YBEVAULT'`);
+    return { connected: false };
+  }
+
+  async createYbeVaultIntent(input: { amount: number; description: string }) {
+    const cfg = await this.getActiveGatewayRow();
+    if (!cfg) {
+      throw new ValidationError('Admin has not connected a YbeVault payment gateway account yet');
+    }
+
+    const baseUrl = cfg.base_url.replace(/\/+$/, '');
+    const amountCents = Math.max(100, Math.round(input.amount * 100));
+
+    const res = await fetch(`${baseUrl}/api/v1/gateway/payment-intents`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${cfg.api_key}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        amountCents,
+        description: input.description,
+      }),
+    });
+
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!res.ok) {
+      throw new ValidationError(
+        String(data.message || data.error || `YbeVault intent creation failed (${res.status})`)
+      );
+    }
+
+    const intentId = String(data.id || '');
+    const hostedPath = String(data.hosted_checkout_url || `/checkout/${intentId}`);
+    const hostedCheckoutUrl = hostedPath.startsWith('http')
+      ? hostedPath
+      : `${baseUrl}${hostedPath.startsWith('/') ? '' : '/'}${hostedPath}`;
+
+    return {
+      intentId,
+      amountCents: Number(data.amount_cents ?? amountCents),
+      amount: input.amount,
+      currency: String(data.currency || 'YBE'),
+      status: String(data.status || 'pending'),
+      hostedCheckoutUrl,
+      merchantName: cfg.merchant_name,
+      accountNumber: cfg.account_number,
+      baseUrl,
+    };
+  }
+
+  async verifyYbeVaultIntent(intentId: string) {
+    const cfg = await this.getActiveGatewayRow();
+    if (!cfg) {
+      throw new ValidationError('Payment gateway is not connected');
+    }
+    const baseUrl = cfg.base_url.replace(/\/+$/, '');
+    const res = await fetch(`${baseUrl}/api/v1/gateway/payment-intents/${encodeURIComponent(intentId)}`, {
+      headers: { Authorization: `Bearer ${cfg.api_key}` },
+    });
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!res.ok) {
+      throw new ValidationError(
+        String(data.message || data.error || `Failed to verify payment intent (${res.status})`)
+      );
+    }
+
+    const status = String(data.status || '').toLowerCase();
+    const paid = status === 'succeeded' || status === 'paid' || status === 'completed';
+
+    return {
+      intentId,
+      status,
+      paid,
+      amountCents: Number(data.amount_cents ?? data.amountCents ?? 0),
+      currency: String(data.currency || 'YBE'),
     };
   }
 }

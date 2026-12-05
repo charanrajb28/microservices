@@ -9,6 +9,10 @@ import {
   toLocalDateKey,
   WeekCalendarStrip,
 } from "@/components/WeekCalendarStrip";
+import {
+  CheckoutIntent,
+  RazorpayCheckoutModal,
+} from "@/components/RazorpayCheckoutModal";
 
 interface ShowItem {
   id: string;
@@ -87,11 +91,12 @@ export default function UserPortalPage() {
   const [selectedShow, setSelectedShow] = useState<ShowItem | null>(null);
   const [seats, setSeats] = useState<SeatItem[]>([]);
   const [selectedSeatIds, setSelectedSeatIds] = useState<string[]>([]);
-  const [simulateOutcome, setSimulateOutcome] = useState<"SUCCESS" | "FAIL">(
-    "SUCCESS"
-  );
   const [bookings, setBookings] = useState<BookingItem[]>([]);
   const [payments, setPayments] = useState<PaymentItem[]>([]);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [checkoutIntent, setCheckoutIntent] = useState<CheckoutIntent | null>(
+    null
+  );
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -222,7 +227,44 @@ export default function UserPortalPage() {
     }
   };
 
-  const handleCheckout = async () => {
+  const handleOpenRazorpayCheckout = async () => {
+    if (!selectedShow || selectedSeatIds.length === 0) return;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const selectedSeats = seats.filter((s) => selectedSeatIds.includes(s.id));
+      const totalAmount = selectedSeats.reduce(
+        (sum, s) => sum + (s.price ?? selectedShow.price),
+        0
+      );
+      const seatLabels = selectedSeats.map((s) => s.seatCode);
+
+      const intentRes = await apiRequest<CheckoutIntent>(
+        "/api/payments/checkout/intent",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            amount: totalAmount,
+            description: `${selectedShow.title} (${seatLabels.join(", ")})`,
+          }),
+        }
+      );
+
+      setCheckoutIntent(intentRes.data);
+      setCheckoutOpen(true);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to start YbeVault checkout"
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCheckoutSuccess = async () => {
     if (!selectedShow || selectedSeatIds.length === 0) return;
     setBusy(true);
     setError("");
@@ -233,16 +275,19 @@ export default function UserPortalPage() {
         body: JSON.stringify({
           showId: selectedShow.id,
           seatIds: selectedSeatIds,
-          simulateOutcome,
+          simulateOutcome: "SUCCESS",
         }),
       });
+      setCheckoutOpen(false);
+      setCheckoutIntent(null);
       setSelectedSeatIds([]);
       setMessage(
-        `Booking ${res.data.status}${
+        `Payment verified! Booking ${res.data.status}${
           res.data.ticketCode ? ` — Ticket ${res.data.ticketCode} issued` : ""
         }`
       );
       await Promise.all([loadShowSeats(selectedShow.id), loadOverview()]);
+      setActiveSection("tickets");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Checkout failed");
     } finally {
@@ -621,20 +666,6 @@ export default function UserPortalPage() {
                           .toFixed(2)}
                       </strong>
                     </span>
-                    <select
-                      value={simulateOutcome}
-                      onChange={(e) =>
-                        setSimulateOutcome(
-                          e.target.value as "SUCCESS" | "FAIL"
-                        )
-                      }
-                      className="h-9 rounded-lg border border-[#d1d5db] bg-white px-3 text-[12px] text-[#111827]"
-                    >
-                      <option value="SUCCESS">Payment: SUCCESS</option>
-                      <option value="FAIL">
-                        Payment: FAIL (Test Rollback)
-                      </option>
-                    </select>
                   </div>
 
                   <div className="flex flex-wrap gap-2">
@@ -655,9 +686,9 @@ export default function UserPortalPage() {
                     <Button
                       variant="primary"
                       disabled={busy || selectedSeatIds.length === 0}
-                      onClick={() => void handleCheckout()}
+                      onClick={() => void handleOpenRazorpayCheckout()}
                     >
-                      2. Confirm &amp; Pay
+                      2. Pay via YbeVault Checkout
                     </Button>
                   </div>
                 </div>
@@ -769,6 +800,16 @@ export default function UserPortalPage() {
           )}
         </div>
       )}
+      <RazorpayCheckoutModal
+        open={checkoutOpen}
+        intent={checkoutIntent}
+        showTitle={selectedShow?.title || "ShowBook Ticket"}
+        seatLabels={seats
+          .filter((s) => selectedSeatIds.includes(s.id))
+          .map((s) => s.seatCode)}
+        onClose={() => setCheckoutOpen(false)}
+        onSuccess={handleCheckoutSuccess}
+      />
     </DashboardShell>
   );
 }
