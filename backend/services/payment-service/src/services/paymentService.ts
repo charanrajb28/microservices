@@ -225,6 +225,35 @@ export class PaymentService {
     if (!verifyRes.ok) {
       throw new ValidationError(`Failed to verify YbeVault key (${verifyRes.status})`);
     }
+    const meData = (await verifyRes.json().catch(() => ({}))) as {
+      api_key?: { default_settlement_account_number?: string };
+    };
+
+    // Verify that the provided accountNumber actually exists and belongs to this YbeVault user
+    const accountsRes = await fetch(`${baseUrl}/api/v1/gateway/accounts`, {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    if (!accountsRes.ok) {
+      throw new ValidationError(`Failed to verify YbeVault accounts (${accountsRes.status})`);
+    }
+    const accountsData = (await accountsRes.json().catch(() => ({}))) as {
+      accounts?: Array<{ accountNumber: string; status?: string }>;
+    };
+    const accounts = accountsData.accounts || [];
+    const defaultSettlement = meData.api_key?.default_settlement_account_number;
+    const matchesAccount =
+      accounts.some(
+        (acc) =>
+          acc.accountNumber === accountNumber &&
+          (!acc.status || acc.status.toLowerCase() === 'active')
+      ) || defaultSettlement === accountNumber;
+
+    if (!matchesAccount) {
+      const available = accounts.map((a) => a.accountNumber).join(', ') || defaultSettlement || 'none';
+      throw new ValidationError(
+        `Account number "${accountNumber}" is invalid or does not belong to this YbeVault API key. Available account(s): ${available}`
+      );
+    }
 
     await this.pool.query(
       `INSERT INTO gateway_configs (provider, base_url, api_key, account_number, merchant_name, is_active, updated_at)
