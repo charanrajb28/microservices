@@ -1188,13 +1188,14 @@ export class EventService {
       seat_code: string;
       status: string;
       locked_by: string | null;
-      locked_until: string | null;
+      lock_not_expired: boolean;
       show_title: string;
       price: string;
       seat_price: string | null;
       currency: string;
     }>(
-      `SELECT st.id, st.seat_code, st.status, st.locked_by, st.locked_until,
+      `SELECT st.id, st.seat_code, st.status, st.locked_by,
+              (st.locked_until IS NOT NULL AND st.locked_until > NOW()) AS lock_not_expired,
               st.price::text AS seat_price,
               s.title AS show_title, s.price::text, s.currency
        FROM seats st
@@ -1207,7 +1208,6 @@ export class EventService {
       throw new NotFoundError('One or more seats not found for this show');
     }
 
-    const now = Date.now();
     for (const row of res.rows) {
       if (row.status === SeatStatus.BOOKED) {
         throw new ConflictError(`Seat ${row.seat_code} is already booked`);
@@ -1215,8 +1215,7 @@ export class EventService {
       const lockValid =
         row.status === SeatStatus.LOCKED &&
         row.locked_by === userId &&
-        row.locked_until !== null &&
-        new Date(row.locked_until).getTime() > now;
+        row.lock_not_expired === true;
 
       if (!lockValid) {
         throw new ConflictError(`Seat ${row.seat_code} lock expired or held by another user`);

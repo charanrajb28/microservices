@@ -139,9 +139,18 @@ export class ValkeyClientWrapper {
    */
   async acquireLock(lockKey: string, lockValue: string, ttlSeconds: number): Promise<boolean> {
     if (!this.client || !this.isConnected) return true;
+    const script = `
+      local cur = redis.call("get", KEYS[1])
+      if (not cur) or (cur == ARGV[1]) then
+        redis.call("set", KEYS[1], ARGV[1], "EX", tonumber(ARGV[2]))
+        return 1
+      else
+        return 0
+      end
+    `;
     try {
-      const res = await this.client.set(lockKey, lockValue, 'EX', ttlSeconds, 'NX');
-      return res === 'OK';
+      const res = await this.client.eval(script, 1, lockKey, lockValue, String(ttlSeconds));
+      return Number(res) === 1;
     } catch (err) {
       this.logger.warn('Valkey acquireLock failed; falling back to DB locking', {
         lockKey,
