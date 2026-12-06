@@ -294,6 +294,7 @@ export class PaymentService {
       body: JSON.stringify({
         amountCents,
         description: input.description,
+        settlementAccountNumber: cfg.account_number,
       }),
     });
 
@@ -339,15 +340,19 @@ export class PaymentService {
       );
     }
 
-    const status = String(data.status || '').toLowerCase();
+    const nested = (data.payment_intent || data.intent || {}) as Record<string, unknown>;
+    const rawStatus = data.status ?? nested.status ?? '';
+    const status = String(rawStatus).toLowerCase();
     const paid = status === 'succeeded' || status === 'paid' || status === 'completed';
 
     return {
       intentId,
       status,
       paid,
-      amountCents: Number(data.amount_cents ?? data.amountCents ?? 0),
-      currency: String(data.currency || 'YBE'),
+      amountCents: Number(
+        data.amount_cents ?? data.amountCents ?? nested.amount_cents ?? nested.amountCents ?? 0
+      ),
+      currency: String(data.currency || nested.currency || 'YBE'),
     };
   }
 }
