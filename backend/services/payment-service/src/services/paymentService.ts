@@ -403,7 +403,7 @@ export class PaymentService {
     );
     if (webhookRes.rows.length > 0) {
       const whStatus = webhookRes.rows[0].status.toLowerCase();
-      if (whStatus === 'succeeded' || whStatus === 'paid' || whStatus === 'completed') {
+      if (['succeeded', 'paid', 'completed', 'settled'].includes(whStatus)) {
         return {
           intentId,
           status: whStatus,
@@ -433,7 +433,7 @@ export class PaymentService {
     const nested = (data.payment_intent || data.intent || {}) as Record<string, unknown>;
     const rawStatus = data.status ?? nested.status ?? '';
     const status = String(rawStatus).toLowerCase();
-    const paid = status === 'succeeded' || status === 'paid' || status === 'completed';
+    const paid = ['succeeded', 'paid', 'completed', 'settled'].includes(status);
 
     return {
       intentId,

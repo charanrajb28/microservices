@@ -233,6 +233,12 @@ export default function UserPortalPage() {
     setError("");
     setMessage("");
     try {
+      // Ensure seats are locked before opening payment checkout
+      await apiRequest(`/api/events/${selectedShow.id}/lock`, {
+        method: "POST",
+        body: JSON.stringify({ seatIds: selectedSeatIds }),
+      });
+
       const selectedSeats = seats.filter((s) => selectedSeatIds.includes(s.id));
       const totalAmount = selectedSeats.reduce(
         (sum, s) => sum + (s.price ?? selectedShow.price),
@@ -253,6 +259,7 @@ export default function UserPortalPage() {
 
       setCheckoutIntent(intentRes.data);
       setCheckoutOpen(true);
+      await loadShowSeats(selectedShow.id);
     } catch (err) {
       setError(
         err instanceof Error
@@ -265,19 +272,38 @@ export default function UserPortalPage() {
   };
 
   const handleCheckoutSuccess = async () => {
-    if (!selectedShow || selectedSeatIds.length === 0) return;
+    if (!selectedShow || selectedSeatIds.length === 0) {
+      throw new Error("No seats selected for booking");
+    }
     setBusy(true);
     setError("");
     setMessage("");
     try {
-      const res = await apiRequest<BookingItem>("/api/bookings", {
-        method: "POST",
-        body: JSON.stringify({
-          showId: selectedShow.id,
-          seatIds: selectedSeatIds,
-          simulateOutcome: "SUCCESS",
-        }),
-      });
+      let res: { data: BookingItem };
+      try {
+        res = await apiRequest<BookingItem>("/api/bookings", {
+          method: "POST",
+          body: JSON.stringify({
+            showId: selectedShow.id,
+            seatIds: selectedSeatIds,
+            simulateOutcome: "SUCCESS",
+          }),
+        });
+      } catch {
+        // If 120s Valkey lock expired while user was paying, re-lock and retry once
+        await apiRequest(`/api/events/${selectedShow.id}/lock`, {
+          method: "POST",
+          body: JSON.stringify({ seatIds: selectedSeatIds }),
+        });
+        res = await apiRequest<BookingItem>("/api/bookings", {
+          method: "POST",
+          body: JSON.stringify({
+            showId: selectedShow.id,
+            seatIds: selectedSeatIds,
+            simulateOutcome: "SUCCESS",
+          }),
+        });
+      }
       setCheckoutOpen(false);
       setCheckoutIntent(null);
       setSelectedSeatIds([]);
@@ -289,7 +315,9 @@ export default function UserPortalPage() {
       await Promise.all([loadShowSeats(selectedShow.id), loadOverview()]);
       setActiveSection("tickets");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Checkout failed");
+      const msg = err instanceof Error ? err.message : "Checkout failed";
+      setError(msg);
+      throw new Error(msg);
     } finally {
       setBusy(false);
     }

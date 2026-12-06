@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { Badge, Button } from "@/components/ui";
 
@@ -44,22 +44,43 @@ export function RazorpayCheckoutModal({
   const [polling, setPolling] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const completingRef = useRef(false);
+
+  useEffect(() => {
+    completingRef.current = false;
+    setPolling(false);
+    setStatusMsg("");
+    setErrorMsg("");
+  }, [intent?.intentId, open]);
 
   useEffect(() => {
     if (!open || !intent || !polling) return;
     let active = true;
     const timer = setInterval(() => {
+      if (completingRef.current) return;
       apiRequest<{ intentId: string; status: string; paid: boolean }>(
         `/api/payments/checkout/verify/${encodeURIComponent(intent.intentId)}`
       )
-        .then((res) => {
-          if (active && res.data.paid) {
+        .then(async (res) => {
+          if (active && res.data.paid && !completingRef.current) {
+            completingRef.current = true;
             setPolling(false);
-            void onSuccess(intent.intentId);
+            setChecking(true);
+            setStatusMsg("Payment confirmed! Issuing your ticket...");
+            try {
+              await onSuccess(intent.intentId);
+            } catch (err) {
+              completingRef.current = false;
+              setErrorMsg(
+                err instanceof Error ? err.message : "Booking failed after payment"
+              );
+            } finally {
+              if (active) setChecking(false);
+            }
           }
         })
         .catch(() => {});
-    }, 2500);
+    }, 4000);
     return () => {
       active = false;
       clearInterval(timer);
@@ -78,6 +99,7 @@ export function RazorpayCheckoutModal({
   };
 
   const handleVerifyPayment = async () => {
+    if (completingRef.current) return;
     setChecking(true);
     setErrorMsg("");
     setStatusMsg("");
@@ -95,8 +117,11 @@ export function RazorpayCheckoutModal({
         return;
       }
 
+      completingRef.current = true;
+      setPolling(false);
       await onSuccess(intent.intentId);
     } catch (err) {
+      completingRef.current = false;
       setErrorMsg(
         err instanceof Error ? err.message : "Failed to verify payment"
       );
