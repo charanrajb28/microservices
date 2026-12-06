@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { apiRequest } from "@/lib/api";
+import { API_URL, apiRequest } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { DashboardShell, NavItem } from "@/components/DashboardShell";
 import { Badge, Button, Card, StatCard } from "@/components/ui";
@@ -51,6 +51,7 @@ interface GatewayConfigDto {
   accountNumber: string;
   merchantName: string;
   maskedKey: string | null;
+  hasWebhookSecret?: boolean;
   updatedAt?: string;
 }
 
@@ -70,6 +71,7 @@ export default function AdminPortalPage() {
     merchantName: "ShowBook Box Office",
     accountNumber: "",
     apiKey: "",
+    webhookSecret: "",
   });
 
   const [theaterForm, setTheaterForm] = useState({
@@ -747,6 +749,34 @@ export default function AdminPortalPage() {
                   }
                   className="h-10 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
                 />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="mb-1.5 block text-[13px] font-medium text-[#374151]">
+                  Webhook Signing Secret (Optional — for HMAC-SHA256 verification)
+                </label>
+                <input
+                  type="password"
+                  placeholder={
+                    gatewayConfig?.hasWebhookSecret
+                      ? "•••••••• (already configured — leave blank to keep)"
+                      : "Paste your YbeVault webhook secret"
+                  }
+                  value={gatewayForm.webhookSecret}
+                  onChange={(e) =>
+                    setGatewayForm({
+                      ...gatewayForm,
+                      webhookSecret: e.target.value,
+                    })
+                  }
+                  className="h-10 w-full rounded-lg border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827]"
+                />
+                <p className="mt-1.5 text-[12px] text-[#6b7280]">
+                  Register this Webhook URL in YbeVault Dashboard:{" "}
+                  <code className="rounded bg-[#f3f4f6] px-1.5 py-0.5 text-[#111827]">
+                    {API_URL}/api/payments/webhook/ybevault
+                  </code>
+                </p>
               </div>
 
               <div className="md:col-span-2">

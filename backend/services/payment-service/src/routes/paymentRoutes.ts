@@ -14,6 +14,7 @@ const gatewayConfigSchema = z.object({
   apiKey: z.string().min(6),
   accountNumber: z.string().min(3).max(128),
   merchantName: z.string().min(2).max(255).optional(),
+  webhookSecret: z.string().optional(),
 });
 
 const createIntentSchema = z.object({
@@ -79,6 +80,18 @@ export function createPaymentRouter(paymentService: PaymentService): Router {
         String(req.params.intentId)
       );
       res.json({ success: true, data: verification });
+    })
+  );
+
+  router.post(
+    '/webhook/ybevault',
+    asyncHandler(async (req, res) => {
+      const signature =
+        (req.headers['x-ybevault-signature'] as string | undefined) ||
+        (req.headers['x-webhook-signature'] as string | undefined) ||
+        (req.headers['x-signature'] as string | undefined);
+      const result = await paymentService.handleYbeVaultWebhook(req.body, signature);
+      res.json({ success: true, data: result });
     })
   );
 

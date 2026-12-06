@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { Badge, Button } from "@/components/ui";
 
@@ -41,16 +41,39 @@ export function RazorpayCheckoutModal({
 }: RazorpayCheckoutModalProps) {
   const [selectedMethod, setSelectedMethod] = useState("ybevault");
   const [checking, setChecking] = useState(false);
+  const [polling, setPolling] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+
+  useEffect(() => {
+    if (!open || !intent || !polling) return;
+    let active = true;
+    const timer = setInterval(() => {
+      apiRequest<{ intentId: string; status: string; paid: boolean }>(
+        `/api/payments/checkout/verify/${encodeURIComponent(intent.intentId)}`
+      )
+        .then((res) => {
+          if (active && res.data.paid) {
+            setPolling(false);
+            void onSuccess(intent.intentId);
+          }
+        })
+        .catch(() => {});
+    }, 2500);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [open, intent, polling, onSuccess]);
 
   if (!open || !intent) return null;
 
   const handleOpenHostedCheckout = () => {
     setErrorMsg("");
     setStatusMsg(
-      "YbeVault checkout opened in a new tab. Complete payment there, then click Verify & Issue Ticket below."
+      "YbeVault checkout opened in a new tab. Waiting for payment confirmation..."
     );
+    setPolling(true);
     window.open(intent.hostedCheckoutUrl, "_blank", "noopener,noreferrer");
   };
 

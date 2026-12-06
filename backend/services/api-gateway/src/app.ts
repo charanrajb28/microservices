@@ -101,10 +101,15 @@ export function createApp(valkey?: ValkeyClientWrapper) {
     )
   );
 
-  // Payment routes -> Payment Service
+  // Payment routes -> Payment Service (exempt YbeVault webhook from user JWT)
   app.use(
     '/api/payments',
-    authenticateJwt,
+    (req, res, next) => {
+      if (req.method.toUpperCase() === 'POST' && req.path === '/webhook/ybevault') {
+        return next();
+      }
+      return authenticateJwt(req, res, next);
+    },
     createServiceProxy(
       config.services.payment,
       'payment-service',

@@ -45,9 +45,19 @@ CREATE TABLE IF NOT EXISTS gateway_configs (
   api_key TEXT NOT NULL,
   account_number VARCHAR(128) NOT NULL,
   merchant_name VARCHAR(255) NOT NULL DEFAULT 'ShowBook Merchant',
+  webhook_secret TEXT,
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE gateway_configs ADD COLUMN IF NOT EXISTS webhook_secret TEXT;
+
+CREATE TABLE IF NOT EXISTS checkout_webhooks (
+  intent_id VARCHAR(128) PRIMARY KEY,
+  status VARCHAR(32) NOT NULL,
+  payload JSONB,
+  received_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX IF NOT EXISTS idx_payments_user ON payments(user_id, created_at DESC);

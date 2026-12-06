@@ -132,10 +132,11 @@ export class PaymentService {
       api_key: string;
       account_number: string;
       merchant_name: string;
+      webhook_secret: string | null;
       is_active: boolean;
       updated_at: string;
     }>(
-      `SELECT id, provider, base_url, api_key, account_number, merchant_name, is_active, updated_at
+      `SELECT id, provider, base_url, api_key, account_number, merchant_name, webhook_secret, is_active, updated_at
        FROM gateway_configs
        WHERE provider = 'YBEVAULT' AND is_active = TRUE
        LIMIT 1`
@@ -173,6 +174,7 @@ export class PaymentService {
         accountNumber: '',
         merchantName: 'ShowBook Merchant',
         maskedKey: null,
+        hasWebhookSecret: false,
         liveProfile: null,
       };
     }
@@ -196,6 +198,7 @@ export class PaymentService {
       accountNumber: row.account_number,
       merchantName: row.merchant_name,
       maskedKey: this.maskKey(row.api_key),
+      hasWebhookSecret: Boolean(row.webhook_secret),
       updatedAt: row.updated_at,
       liveProfile,
     };
@@ -206,11 +209,13 @@ export class PaymentService {
     apiKey: string;
     accountNumber: string;
     merchantName?: string;
+    webhookSecret?: string;
   }) {
     const baseUrl = (input.baseUrl || 'https://ybevault.hackaybe.com').trim().replace(/\/+$/, '');
     const apiKey = input.apiKey.trim();
     const accountNumber = input.accountNumber.trim();
     const merchantName = (input.merchantName || 'ShowBook Merchant').trim();
+    const webhookSecret = input.webhookSecret?.trim() || null;
 
     if (!apiKey || !accountNumber) {
       throw new ValidationError('Gateway API key and Account Number are required');
@@ -256,16 +261,17 @@ export class PaymentService {
     }
 
     await this.pool.query(
-      `INSERT INTO gateway_configs (provider, base_url, api_key, account_number, merchant_name, is_active, updated_at)
-       VALUES ('YBEVAULT', $1, $2, $3, $4, TRUE, NOW())
+      `INSERT INTO gateway_configs (provider, base_url, api_key, account_number, merchant_name, webhook_secret, is_active, updated_at)
+       VALUES ('YBEVAULT', $1, $2, $3, $4, $5, TRUE, NOW())
        ON CONFLICT (provider)
        DO UPDATE SET base_url = EXCLUDED.base_url,
                      api_key = EXCLUDED.api_key,
                      account_number = EXCLUDED.account_number,
                      merchant_name = EXCLUDED.merchant_name,
+                     webhook_secret = COALESCE(EXCLUDED.webhook_secret, gateway_configs.webhook_secret),
                      is_active = TRUE,
                      updated_at = NOW()`,
-      [baseUrl, apiKey, accountNumber, merchantName]
+      [baseUrl, apiKey, accountNumber, merchantName, webhookSecret]
     );
 
     return this.getGatewayConfigForAdmin();
@@ -325,7 +331,90 @@ export class PaymentService {
     };
   }
 
+  async handleYbeVaultWebhook(
+    body: Record<string, unknown>,
+    signatureHeader?: string
+  ) {
+    const cfg = await this.getActiveGatewayRow();
+    if (cfg?.webhook_secret) {
+      if (!signatureHeader) {
+        throw new ValidationError('Missing YbeVault webhook signature header');
+      }
+      const rawSig = signatureHeader.replace(/^v1=|^sha256=/i, '').trim();
+      const expected = crypto
+        .createHmac('sha256', cfg.webhook_secret)
+        .update(JSON.stringify(body || {}))
+        .digest('hex');
+
+      const sigBuf = Buffer.from(rawSig, 'utf8');
+      const expBuf = Buffer.from(expected, 'utf8');
+      if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+        throw new ValidationError('Invalid YbeVault webhook signature');
+      }
+    }
+
+    const nested = ((body?.data as Record<string, unknown>) ||
+      (body?.payment_intent as Record<string, unknown>) ||
+      (body?.intent as Record<string, unknown>) ||
+      {}) as Record<string, unknown>;
+
+    const intentId = String(
+      body?.intentId ||
+        body?.payment_intent_id ||
+        body?.id ||
+        nested?.id ||
+        nested?.intentId ||
+        ''
+    ).trim();
+
+    if (!intentId) {
+      return { received: true, ignored: true };
+    }
+
+    const eventType = String(body?.type || body?.event || '').toLowerCase();
+    const rawStatus =
+      body?.status ??
+      nested?.status ??
+      (eventType.includes('succeed') || eventType.includes('paid')
+        ? 'succeeded'
+        : eventType.includes('fail')
+        ? 'failed'
+        : 'pending');
+    const status = String(rawStatus).toLowerCase();
+
+    await this.pool.query(
+      `INSERT INTO checkout_webhooks (intent_id, status, payload, received_at)
+       VALUES ($1, $2, $3::jsonb, NOW())
+       ON CONFLICT (intent_id)
+       DO UPDATE SET status = EXCLUDED.status,
+                     payload = EXCLUDED.payload,
+                     received_at = NOW()`,
+      [intentId, status, JSON.stringify(body || {})]
+    );
+
+    return { received: true, intentId, status };
+  }
+
   async verifyYbeVaultIntent(intentId: string) {
+    // 1. Check webhook cache first for instant confirmation
+    const webhookRes = await this.pool.query<{ status: string }>(
+      'SELECT status FROM checkout_webhooks WHERE intent_id = $1 LIMIT 1',
+      [intentId]
+    );
+    if (webhookRes.rows.length > 0) {
+      const whStatus = webhookRes.rows[0].status.toLowerCase();
+      if (whStatus === 'succeeded' || whStatus === 'paid' || whStatus === 'completed') {
+        return {
+          intentId,
+          status: whStatus,
+          paid: true,
+          amountCents: 0,
+          currency: 'YBE',
+          source: 'webhook',
+        };
+      }
+    }
+
     const cfg = await this.getActiveGatewayRow();
     if (!cfg) {
       throw new ValidationError('Payment gateway is not connected');
@@ -354,6 +443,7 @@ export class PaymentService {
         data.amount_cents ?? data.amountCents ?? nested.amount_cents ?? nested.amountCents ?? 0
       ),
       currency: String(data.currency || nested.currency || 'YBE'),
+      source: 'api',
     };
   }
 }
