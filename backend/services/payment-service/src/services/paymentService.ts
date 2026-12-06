@@ -295,6 +295,7 @@ export class PaymentService {
         amountCents,
         description: input.description,
         settlementAccountNumber: cfg.account_number,
+        settlement_account_number: cfg.account_number,
       }),
     });
 
