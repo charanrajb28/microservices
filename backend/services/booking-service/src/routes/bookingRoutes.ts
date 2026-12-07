@@ -13,6 +13,7 @@ const createBookingSchema = z.object({
   showId: z.string().uuid(),
   seatIds: z.array(z.string().uuid()).min(1).max(10),
   simulateOutcome: z.enum(['SUCCESS', 'FAIL']).optional(),
+  paymentVerified: z.boolean().optional(),
 });
 
 export function createBookingRouter(bookingService: BookingService): Router {

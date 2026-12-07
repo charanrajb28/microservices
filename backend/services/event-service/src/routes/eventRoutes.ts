@@ -308,5 +308,18 @@ export function createEventRouter(eventService: EventService): Router {
     })
   );
 
+  router.post(
+    '/:id/confirm-seats',
+    validateBody(verifyLockSchema),
+    asyncHandler(async (req, res) => {
+      await eventService.markSeatsBooked(
+        String(req.params.id),
+        req.body.seatIds,
+        req.body.userId
+      );
+      res.json({ success: true, data: { booked: true } });
+    })
+  );
+
   return router;
 }

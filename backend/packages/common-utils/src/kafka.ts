@@ -254,22 +254,60 @@ export interface ConsumerHandlerOptions {
 }
 
 export class KafkaConsumerWrapper {
+  private readonly kafka: Kafka;
   private consumer: Consumer;
   private connected = false;
   private readonly logger: StructuredLogger;
   private readonly options: ConsumerHandlerOptions;
 
   constructor(kafka: Kafka, logger: StructuredLogger, options: ConsumerHandlerOptions) {
+    this.kafka = kafka;
     this.consumer = kafka.consumer({ groupId: options.groupId });
     this.logger = logger;
     this.options = options;
   }
 
+  private async ensureTopicsExist(): Promise<void> {
+    const admin = this.kafka.admin();
+    try {
+      await admin.connect();
+      await admin.createTopics({
+        waitForLeaders: true,
+        topics: this.options.topics.map((topic) => ({
+          topic,
+          numPartitions: 1,
+        })),
+      });
+    } catch (err) {
+      this.logger.warn('Kafka admin.createTopics skipped/warn', {
+        topics: this.options.topics,
+        errorMessage: err instanceof Error ? err.message : String(err),
+      });
+    } finally {
+      await admin.disconnect().catch(() => {});
+    }
+  }
+
   async start(): Promise<void> {
+    await this.ensureTopicsExist();
     await this.consumer.connect();
     this.connected = true;
-    for (const topic of this.options.topics) {
-      await this.consumer.subscribe({ topic, fromBeginning: false });
+
+    const maxAttempts = 5;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        for (const topic of this.options.topics) {
+          await this.consumer.subscribe({ topic, fromBeginning: false });
+        }
+        break;
+      } catch (err) {
+        if (attempt === maxAttempts) throw err;
+        this.logger.warn('Kafka subscribe retry (waiting for topic leader)', {
+          attempt,
+          errorMessage: err instanceof Error ? err.message : String(err),
+        });
+        await new Promise((r) => setTimeout(r, 2500));
+      }
     }
 
     await this.consumer.run({

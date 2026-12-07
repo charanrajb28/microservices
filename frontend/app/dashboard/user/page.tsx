@@ -287,6 +287,7 @@ export default function UserPortalPage() {
             showId: selectedShow.id,
             seatIds: selectedSeatIds,
             simulateOutcome: "SUCCESS",
+            paymentVerified: true,
           }),
         });
       } catch {
@@ -301,6 +302,7 @@ export default function UserPortalPage() {
             showId: selectedShow.id,
             seatIds: selectedSeatIds,
             simulateOutcome: "SUCCESS",
+            paymentVerified: true,
           }),
         });
       }

@@ -69,7 +69,12 @@ export class BookingService {
   }
 
   async createBooking(
-    input: { showId: string; seatIds: string[]; simulateOutcome?: 'SUCCESS' | 'FAIL' },
+    input: {
+      showId: string;
+      seatIds: string[];
+      simulateOutcome?: 'SUCCESS' | 'FAIL';
+      paymentVerified?: boolean;
+    },
     user: { sub: string; email: string },
     correlationId?: string
   ): Promise<BookingDto> {
@@ -123,6 +128,14 @@ export class BookingService {
       await insertOutboxEvent(client, KAFKA_TOPICS.BOOKING_CREATED, event, id);
       return id;
     });
+
+    if (input.paymentVerified && input.simulateOutcome !== 'FAIL') {
+      await this.confirmBooking(bookingId, correlationId);
+      await this.eventClient.request('POST', `/events/${verified.showId}/confirm-seats`, {
+        body: { userId: user.sub, seatIds: verified.seatIds },
+        correlationId,
+      });
+    }
 
     return this.getBookingById(bookingId, user.sub, [UserRole.CUSTOMER]);
   }
