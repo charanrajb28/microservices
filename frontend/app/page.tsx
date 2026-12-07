@@ -33,6 +33,13 @@ export default function HomePage() {
   const [query, setQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("ALL");
   const [selectedCity, setSelectedCity] = useState("All Cities");
+  const [nowMs, setNowMs] = useState(0);
+
+  useEffect(() => {
+    setNowMs(Date.now());
+    const t = setInterval(() => setNowMs(Date.now()), 60000);
+    return () => clearInterval(t);
+  }, []);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -87,6 +94,7 @@ export default function HomePage() {
   const filteredShows = useMemo(() => {
     const q = query.trim().toLowerCase();
     return shows.filter((show) => {
+      if (nowMs && new Date(show.showTime).getTime() <= nowMs) return false;
       const matchesCategory =
         selectedCategory === "ALL" ||
         show.category.toUpperCase() === selectedCategory;

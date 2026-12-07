@@ -84,9 +84,13 @@ export default function UserPortalPage() {
   const [shows, setShows] = useState<ShowItem[]>([]);
   const [query, setQuery] = useState("");
   const [selectedDate, setSelectedDate] = useState<string>("");
+  const [nowMs, setNowMs] = useState<number>(0);
 
   useEffect(() => {
     setSelectedDate(toLocalDateKey(new Date()));
+    setNowMs(Date.now());
+    const t = setInterval(() => setNowMs(Date.now()), 60000);
+    return () => clearInterval(t);
   }, []);
   const [selectedShow, setSelectedShow] = useState<ShowItem | null>(null);
   const [seats, setSeats] = useState<SeatItem[]>([]);
@@ -415,16 +419,20 @@ export default function UserPortalPage() {
           <WeekCalendarStrip
             selectedDate={selectedDate}
             onSelectDate={setSelectedDate}
-            showCountsByDate={shows.reduce<Record<string, number>>((acc, s) => {
-              const k = toLocalDateKey(s.showTime);
-              acc[k] = (acc[k] || 0) + 1;
-              return acc;
-            }, {})}
+            showCountsByDate={shows
+              .filter((s) => !nowMs || new Date(s.showTime).getTime() > nowMs)
+              .reduce<Record<string, number>>((acc, s) => {
+                const k = toLocalDateKey(s.showTime);
+                acc[k] = (acc[k] || 0) + 1;
+                return acc;
+              }, {})}
           />
 
           {(() => {
             const visibleShows = shows.filter(
-              (s) => toLocalDateKey(s.showTime) === selectedDate
+              (s) =>
+                toLocalDateKey(s.showTime) === selectedDate &&
+                (!nowMs || new Date(s.showTime).getTime() > nowMs)
             );
 
             if (visibleShows.length === 0) {

@@ -102,9 +102,13 @@ function TheaterDashboardContent() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [selectedDate, setSelectedDate] = useState<string>("");
+  const [nowMs, setNowMs] = useState<number>(0);
 
   useEffect(() => {
     setSelectedDate(toLocalDateKey(new Date()));
+    setNowMs(Date.now());
+    const t = setInterval(() => setNowMs(Date.now()), 60000);
+    return () => clearInterval(t);
   }, []);
 
   // Weekly Slot Scheduler state
@@ -774,19 +778,20 @@ function TheaterDashboardContent() {
                 <WeekCalendarStrip
                   selectedDate={selectedDate}
                   onSelectDate={setSelectedDate}
-                  showCountsByDate={theaterShows.reduce<Record<string, number>>(
-                    (acc, s) => {
+                  showCountsByDate={theaterShows
+                    .filter((s) => !nowMs || new Date(s.showTime).getTime() > nowMs)
+                    .reduce<Record<string, number>>((acc, s) => {
                       const k = toLocalDateKey(s.showTime);
                       acc[k] = (acc[k] || 0) + 1;
                       return acc;
-                    },
-                    {}
-                  )}
+                    }, {})}
                 />
 
                 {(() => {
                   const dayShows = theaterShows.filter(
-                    (s) => toLocalDateKey(s.showTime) === selectedDate
+                    (s) =>
+                      toLocalDateKey(s.showTime) === selectedDate &&
+                      (!nowMs || new Date(s.showTime).getTime() > nowMs)
                   );
 
                   if (dayShows.length === 0) {

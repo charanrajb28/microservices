@@ -363,9 +363,17 @@ export class EventService {
       const [year, month, day] = input.startDate.split('-').map(Number);
       const slotTimestamps: string[] = [];
       for (let d = 0; d < daysCount; d++) {
+        // Compute calendar date for day + d without UTC midnight shift
+        const baseDate = new Date(Date.UTC(year, month - 1, day + d));
+        const yyyy = baseDate.getUTCFullYear();
+        const mmStr = String(baseDate.getUTCMonth() + 1).padStart(2, '0');
+        const ddStr = String(baseDate.getUTCDate()).padStart(2, '0');
         for (const timeStr of uniqueTimes) {
           const [hh, mm] = timeStr.split(':').map(Number);
-          const slotDate = new Date(Date.UTC(year, month - 1, day + d, hh, mm, 0));
+          const hhStr = String(hh).padStart(2, '0');
+          const minStr = String(mm).padStart(2, '0');
+          // Interpret scheduled slot times in Indian Standard Time (IST, +05:30)
+          const slotDate = new Date(`${yyyy}-${mmStr}-${ddStr}T${hhStr}:${minStr}:00+05:30`);
           slotTimestamps.push(slotDate.toISOString());
         }
       }
